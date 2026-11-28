@@ -13,14 +13,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class ConsoleClient {
 
-    static private final String BASE = "http://localhost:8080";
-    static private final HttpClient client = HttpClient.newHttpClient();
-    static private final ObjectMapper mapper = new ObjectMapper();
+    private static final String BASE = "http://localhost:8080";
+    private static final HttpClient client = HttpClient.newHttpClient();
+    private static final ObjectMapper mapper = new ObjectMapper();
 
-    static private final Scanner in = new Scanner(System.in);
+    private static final Scanner in = new Scanner(System.in);
 
-    static private String sessionId, myName;
-    static private int myId;
+    private static String sessionId, myName;
+    private static int myId;
 
     public static void main(String[] args) throws Exception {
 
@@ -79,7 +79,7 @@ public class ConsoleClient {
         
         HttpRequest request = HttpRequest.newBuilder()
                                         .uri(URI.create(BASE + path))
-                                        .header("Content-Type", "application/JSON")
+                                        .header("Content-Type", "application/json")
                                         .timeout(Duration.ofSeconds(10))
                                         .method(method,publisher)
                                         .build();
@@ -95,13 +95,12 @@ public class ConsoleClient {
                 return errMessage;
             }
         } catch (Exception ignored) {
-            System.out.println("Body was empty or not a JSON");
         }
         return "HTTP " + r.statusCode();
     }
 
-    //success check
-    static boolean success(HttpResponse<String> r){
+    //ok check
+    static boolean ok(HttpResponse<String> r){
         if(r.statusCode() /100 == 2){
             return true;
         }
@@ -124,7 +123,7 @@ public class ConsoleClient {
         HttpResponse<String> response = call("POST", "/api/auth/login", 
                                             Map.of("username", username, "password", password));
 
-        if(!success(response)){
+        if(!ok(response)){
             return;
         }
 
@@ -145,7 +144,7 @@ public class ConsoleClient {
     static long askNumber(String prompt){
         try {
             return Long.parseLong(ask(prompt));
-        } catch (Exception NumberFormatException) {
+        } catch (NumberFormatException e) {
             return -1;
         }
     }
