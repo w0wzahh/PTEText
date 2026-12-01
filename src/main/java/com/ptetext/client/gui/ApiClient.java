@@ -43,7 +43,7 @@ public class ApiClient {
 
         private static JsonNode call(String method, String path, Object body) throws Exception{
             HttpRequest.BodyPublisher publisher;
-            if (body == null) {
+            if(body == null){
                 publisher = BodyPublishers.noBody();
             } else{
                 publisher = BodyPublishers.ofString(MAPPER.writeValueAsString(body));
@@ -63,7 +63,7 @@ public class ApiClient {
                 myId = 0;
             }
 
-            if (r.statusCode()/100 != 2) {
+            if(r.statusCode()/100 != 2){
                 throw new ApiException(r.statusCode(), errorText(r));
             }
 
@@ -77,7 +77,7 @@ public class ApiClient {
             try {
                 String msg = MAPPER.readTree(r.body()).path("error").asText();
                 
-                if (!msg.isEmpty()){
+                if(!msg.isEmpty()){
                     return msg;
                 }
             } catch (Exception ignored){}
@@ -142,7 +142,7 @@ public class ApiClient {
                 call("POST", "/api/chat/"+chatId+"/messages", Map.of("sessionId",sessionId,"body",msgBody));
             }
 
-            public static void markRead(int chatId) throws Exception{
+            public static void markRead(int chatId){
                 try {
                     call("POST", "/api/chat/"+chatId+"/read", Map.of("sessionId",sessionId));
                 } catch (Exception ignore){}
@@ -154,11 +154,11 @@ public class ApiClient {
 
 
             SwingUtilities.invokeLater(() -> {
-                    try {
-                        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-                    } catch (Exception ignored) {}
-            
-                        new LoginFrame().setVisible(true);
+                try {
+                    UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                } catch (Exception ignored) {}
+        
+                    new LoginFrame().setVisible(true);
                 }
             );
         }

@@ -64,6 +64,7 @@ public final class LoginFrame extends JFrame{
     }
 
     private void doLogin(){
+        status.setForeground(new Color(180,0,0));
         status.setText(" ");
         String u = username.getText().trim();
         String p = new String(password.getPassword());
@@ -82,6 +83,7 @@ public final class LoginFrame extends JFrame{
     }
 
     private void doRegister(){
+        status.setForeground(new Color(180,0,0));
         status.setText(" ");
         String u = username.getText().trim();
         String p = new String(password.getPassword());
