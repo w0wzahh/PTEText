@@ -1,15 +1,20 @@
 package com.ptetext.client.gui;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
+
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ptetext.client.DevServer;
 
 public class ApiClient {
     //Data fields for the API
@@ -143,7 +148,20 @@ public class ApiClient {
                 } catch (Exception ignore){}
             }
 
+    //main class
+        public static void main(String[] args) {
+            DevServer.ensureRunning();
 
+
+            SwingUtilities.invokeLater(() -> {
+                    try {
+                        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                    } catch (Exception ignored) {}
+            
+                        new LoginFrame().setVisible(true);
+                }
+            );
+        }
 
 
 }
