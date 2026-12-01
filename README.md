@@ -89,11 +89,11 @@ Six people, one slice each. The recipe for building your slice is in
 
 | Slice | Owner | Covers | Status |
 |-------|-------|--------|--------|
-| Foundation + Accounts | **w0wzahh** (lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** — copy this pattern |
+| Foundation + Accounts | **w0wzahh** (lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** — copy this pattern; see [docs/11](docs/11-accounts-and-auth.md) |
 | Conversations & messages | **@jobayed003** | `ChatService`, `ChatController`, message/participant repos | **done** — `/api/chat` (+ edit/soft-delete); see [docs/10](docs/10-conversations-and-messages.md) |
-| Contacts | **panahikamil2-png** | `ContactRepository` queries, `ContactService`, `ContactController` | #13 |
-| Activity log | **leylamova1404-bit** | `ActivityLogRepository` + `LogController` | #14 (log half) |
-| Attachments | **Doomsdaysfall** | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | #14 (attachment half) |
+| Contacts | **panahikamil2-png** | `ContactRepository` queries, `ContactService`, `ContactController` | **done** — `/api/contacts`; see [docs/13](docs/13-contacts.md) |
+| Activity log | **leylamova1404-bit** | `ActivityLogRepository` + `LogController` | **done** — `/api/logs`; see [docs/14](docs/14-activity-log.md) |
+| Attachments | **Doomsdaysfall** | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** — `/api/attachment`; see [docs/12](docs/12-attachments.md) |
 | Web client / UI | **KuroNeko951** | HTML/JS page in `src/main/resources/static/` calling the API | #15 |
 
 
@@ -111,3 +111,8 @@ Six people, one slice each. The recipe for building your slice is in
 | [docs/08-requirements-map.md](docs/08-requirements-map.md) | assignment requirements → where implemented |
 | [docs/09-sql-queries-and-procedures.md](docs/09-sql-queries-and-procedures.md) | derived methods, @Query JPQL, stored procs — how to query |
 | [docs/10-conversations-and-messages.md](docs/10-conversations-and-messages.md) | section 4: chat API, DMs, groups, edit/soft-delete, read receipts |
+| [docs/11-accounts-and-auth.md](docs/11-accounts-and-auth.md) | section 2: register, login, sessions, hashing, throttle |
+| [docs/12-attachments.md](docs/12-attachments.md) | section 7: upload, find, download, delete files |
+| [docs/13-contacts.md](docs/13-contacts.md) | section 3: the contacts list, nickname upsert |
+| [docs/14-activity-log.md](docs/14-activity-log.md) | section 5: audit trail, writing and reading |
+| [docs/15-session-auth-aspect.md](docs/15-session-auth-aspect.md) | the AOP aspect: @RequiresSession, how and why |
