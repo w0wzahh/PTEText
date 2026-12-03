@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import javax.sound.midi.Patch;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -146,6 +147,14 @@ public class ApiClient {
                 try {
                     call("POST", "/api/chat/"+chatId+"/read", Map.of("sessionId",sessionId));
                 } catch (Exception ignore){}
+            }
+
+        //edit and delete messages
+            public static void editMessage(int cid, long mid, String body) throws Exception{
+                call("PATCH", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sessionId,"body",body));
+            }
+            public static void deleteMessage(int cid, long mid) throws Exception{
+                call("DELETE", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sessionId));
             }
 
     //main class

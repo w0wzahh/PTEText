@@ -62,6 +62,16 @@ public class MainFrame extends JFrame{
             logoutBtn.addActionListener(e -> logout());
             toolbar.add(logoutBtn);
 
+        //edit button
+            JButton editMsg = new JButton("Edit msg");
+            editMsg.addActionListener(e -> editMessage());
+            toolbar.add(editMsg);
+
+        //delete button
+            JButton delMsg = new JButton("Delete msg");
+            delMsg.addActionListener(e -> deleteMessage());
+            toolbar.add(delMsg);
+
         chatList = new JList<>();
         JScrollPane chatScroll = new JScrollPane(chatList);
         chatScroll.setPreferredSize(new Dimension(220,0));
@@ -124,9 +134,10 @@ public class MainFrame extends JFrame{
             for(JsonNode m : msgs){
                 String when = m.get("sentAt").asText();
                 if(when.length() > 16){ when = when.substring(11,16); }
-                sb.append(when).append("  ")
-                  .append(m.get("senderName").asText()).append(": ")
-                  .append(m.get("body").asText());
+                sb.append("[").append(m.get("messageId").asLong()).append("] ")
+                    .append(when).append("  ")
+                    .append(m.get("senderName").asText()).append(": ")
+                    .append(m.get("body").asText());
                 if(m.hasNonNull("editedAt")){ sb.append(" (edited)"); }
                 sb.append("\n");
             }
@@ -370,5 +381,50 @@ public class MainFrame extends JFrame{
 
     private void warn(String t){
     JOptionPane.showMessageDialog(this, t, "PTEText", JOptionPane.WARNING_MESSAGE);
+    }
+
+    //edit-delete
+    private void editMessage(){
+        if(currentChat == 0){
+            warn("Select a chat first."); 
+            return;
+        }
+        String idStr = JOptionPane.showInputDialog(this, "Message ID to edit: ");
+        if (idStr == null || idStr.isBlank()) {
+            return;
+        }
+        String body = JOptionPane.showInputDialog(this, "New text: ");
+        if (body == null || body.isBlank()) {
+            return;
+        }
+        try {
+            ApiClient.editMessage(currentChat, Long.parseLong(idStr.trim()), body);
+            loadMessages(currentChat);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void deleteMessage(){
+        if(currentChat == 0){
+            warn("Select a chat first.");
+            return;
+        }
+        String idStr = JOptionPane.showInputDialog(this, "Message id to delete:");
+        if(idStr == null || idStr.isBlank()){
+            return;
+        }
+        int sure = JOptionPane.showConfirmDialog(this, "Delete message "+idStr.trim()+"?",
+                                                "Confirm", JOptionPane.YES_NO_OPTION, 
+                                                JOptionPane.WARNING_MESSAGE);
+        if (sure != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            ApiClient.deleteMessage(currentChat, Long.parseLong(idStr.trim()));
+            loadMessages(currentChat);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
