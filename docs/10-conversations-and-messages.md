@@ -9,10 +9,12 @@ Everything below is under `/api/chat`.
 
 ## Where the code lives
 
-`ChatController` takes the HTTP call, checks the session with `AuthService`,
-then hands off to `ChatService`. The service talks to the three chat repos
-(`Conversation`, `Participant`, `Message`) plus `UserRepository` when it
-needs display names. Audits go through `AuditLogger` into
+`ChatController` takes the HTTP call (session check is via `@RequiresSession`),
+then hands off to `ChatService`. `ChatService` extends a small
+`AbstractChatService` that only wraps `fail(...)` and `logAudit(...)` so
+errors and audit lines stay consistent. The service talks to the three
+chat repos (`Conversation`, `Participant`, `Message`) plus
+`UserRepository` when it needs display names. Audits go into
 `ptetext_system`.
 
 Chat writes use `@Transactional("chatTransactionManager")` because we have
@@ -21,7 +23,8 @@ separate datasources per database.
 Main files:
 
 - `controller/ChatController.java`
-- `service/ChatService.java`
+- `service/AbstractChatService.java` (`fail` / `logAudit` helpers)
+- `service/ChatService.java` (extends the abstract base)
 - `repository/chat/…`
 - `entity/chat/…`
 - chat-related records in `dto/Dtos.java`
