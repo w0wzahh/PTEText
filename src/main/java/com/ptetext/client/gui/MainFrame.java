@@ -6,13 +6,16 @@ import java.util.List;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JTextPane;
 import javax.swing.ListSelectionModel;
+import javax.swing.Timer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -24,6 +27,7 @@ public class MainFrame extends JFrame{
     JTextPane messages;
     JTextField input;
     int currentChat;
+    Timer autoRefresh;
 
     public MainFrame(){
         super("PTEText - " + ApiClient.myName());
@@ -39,16 +43,24 @@ public class MainFrame extends JFrame{
             toolbar.add(newDm);
         
         //new group button
-            toolbar.add(new JButton("New Group"));
-        
+            JButton newGroup = new JButton("New Group");
+            newGroup.addActionListener(e -> newGroup());
+            toolbar.add(newGroup);
+
         //change password button
-            toolbar.add(new JButton("Change password"));
+            JButton changePass = new JButton("Change password");
+            changePass.addActionListener(e -> changePassword());
+            toolbar.add(changePass);
 
         //refresh button
-            toolbar.add(new JButton("Refresh"));
+            JButton refresh = new JButton("Refresh");
+            refresh.addActionListener(e -> refreshAll());
+            toolbar.add(refresh);
 
         //logout button
-            toolbar.add(new JButton("Logout"));
+            JButton logoutBtn = new JButton("Logout");
+            logoutBtn.addActionListener(e -> logout());
+            toolbar.add(logoutBtn);
 
         chatList = new JList<>();
         JScrollPane chatScroll = new JScrollPane(chatList);
@@ -79,6 +91,7 @@ public class MainFrame extends JFrame{
 
         wireEvents();
         refreshChats();
+        startAutoRefresh();
     }
 
     private void wireEvents(){
@@ -98,6 +111,10 @@ public class MainFrame extends JFrame{
     }
 
     private void loadMessages(int cid){
+        loadMessages(cid, false);
+    }
+
+    private void loadMessages(int cid, boolean quiet){
         try{
             JsonNode msgs = ApiClient.messages(cid);
             StringBuilder sb = new StringBuilder();
@@ -113,14 +130,28 @@ public class MainFrame extends JFrame{
                 if(m.hasNonNull("editedAt")){ sb.append(" (edited)"); }
                 sb.append("\n");
             }
-            messages.setText(sb.toString());
-            messages.setCaretPosition(messages.getDocument().getLength());
+            String text = sb.toString();
+            if(!text.equals(messages.getText())){
+                messages.setText(text);
+                messages.setCaretPosition(messages.getDocument().getLength());
+            }
         }catch(Exception e){
-            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+            if(!quiet){
+                JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
     public void refreshChats(){
+        refreshChats(false);
+    }
+
+    public void refreshChats(boolean quiet){
+        int selectedId = 0;
+        int selIdx = chatList.getSelectedIndex();
+        if(selIdx >= 0 && selIdx < chats.size()){
+            selectedId = chats.get(selIdx).id;
+        }
         try{
             chats.clear();
             for(JsonNode c : ApiClient.listChats()){
@@ -136,9 +167,14 @@ public class MainFrame extends JFrame{
                         + (c.unread > 0 ? " [" + c.unread + " unread]" : ""));
             }
             chatList.setModel(model);
+            if(selectedId != 0){
+                selectChat(selectedId);
+            }
 
         }catch(Exception e){
+            if(!quiet){
                 JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
@@ -195,19 +231,122 @@ public class MainFrame extends JFrame{
 
             int cid = ApiClient.createDirectChat(otherId);
             refreshChats();
-            for(int i = 0; i < chats.size(); i++){
-                
-                if(chats.get(i).id == cid){
-                    chatList.setSelectedIndex(i);
-                    break;
-                }
-            }
+            selectChat(cid);
 
         }catch(Exception e){
             JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    private void newGroup(){
+        String title = JOptionPane.showInputDialog(this, "Group title:");
+        if(title == null || title.isBlank()){ return; }
+        try{
+            List<JsonNode> users = new ArrayList<>();
+            for(JsonNode u : ApiClient.listUsers()){
+                if(u.get("userId").asInt() != ApiClient.myId()){
+                    users.add(u);
+                }
+            }
+            if(users.isEmpty()){
+                warn("No other users.");
+                return;
+            }
+
+            String[] names = new String[users.size()];
+            for(int i = 0; i < users.size(); i++){
+                JsonNode u = users.get(i);
+                names[i] = u.path("displayName").asText() + " (@" + u.path("username").asText() + ")";
+            }
+            JList<String> list = new JList<>(names);
+
+            int result = JOptionPane.showConfirmDialog(this, new JScrollPane(list),
+                                                    "Pick members (ctrl-click for several)",
+                                                    JOptionPane.OK_CANCEL_OPTION,
+                                                    JOptionPane.PLAIN_MESSAGE);
+            if(result != JOptionPane.OK_OPTION){ return; }
+            int[] picked = list.getSelectedIndices();
+            if(picked.length == 0){ return; }
+            List<Integer> ids = new ArrayList<>();
+            for(int idx : picked){
+                ids.add(users.get(idx).get("userId").asInt());
+            }
+
+            int cid = ApiClient.createGroupChat(title.trim(), ids);
+            refreshChats();
+            selectChat(cid);
+
+        }catch(Exception e){
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void changePassword(){
+        JPasswordField current = new JPasswordField(14);
+        JPasswordField next = new JPasswordField(14);
+        JPanel panel = new JPanel(new GridLayout(2, 2, 6, 6));
+        panel.add(new JLabel("Current password:"));
+        panel.add(current);
+        panel.add(new JLabel("New password:"));
+        panel.add(next);
+
+        int result = JOptionPane.showConfirmDialog(this, panel, "Change password",
+                                                    JOptionPane.OK_CANCEL_OPTION,
+                                                    JOptionPane.PLAIN_MESSAGE);
+        if(result != JOptionPane.OK_OPTION){ return; }
+        try{
+            ApiClient.changePassword(new String(current.getPassword()), new String(next.getPassword()));
+            JOptionPane.showMessageDialog(this, "Password changed.", "PTEText",
+                                            JOptionPane.INFORMATION_MESSAGE);
+        }catch(Exception e){
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void refreshAll(){
+        refreshChats();
+        if(currentChat != 0){
+            loadMessages(currentChat);
+        }
+    }
+
+    private void logout(){
+        stopAutoRefresh();
+        ApiClient.logout();
+        dispose();
+        new LoginFrame().setVisible(true);
+    }
+
+    private void selectChat(int cid){
+        for(int i = 0; i < chats.size(); i++){
+            if(chats.get(i).id == cid){
+                chatList.setSelectedIndex(i);
+                break;
+            }
+        }
+    }
+
+    private void startAutoRefresh(){
+        autoRefresh = new Timer(3000, e -> {
+            if(!isShowing()){
+                stopAutoRefresh();
+                return;
+            }
+            refreshChats(true);
+            if(currentChat != 0){
+                loadMessages(currentChat, true);
+            }
+        });
+        autoRefresh.start();
+    }
+
+    private void stopAutoRefresh(){
+        if(autoRefresh != null){
+            autoRefresh.stop();
+        }
+    }
+
     private void warn(String t){
     JOptionPane.showMessageDialog(this, t, "PTEText", JOptionPane.WARNING_MESSAGE);
-    }        
+    }
 }
