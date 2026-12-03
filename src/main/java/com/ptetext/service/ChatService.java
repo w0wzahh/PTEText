@@ -13,14 +13,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
-public class ChatService {
+public class ChatService extends AbstractChatService {
 
     private static final int DEFAULT_MESSAGE_LIMIT = 50;
     private static final int MAX_MESSAGE_LIMIT = 200;
     private static final int MAX_BODY_LENGTH = 4000;
+
+    private final ConversationRepository conversations;
+    private final ParticipantRepository participants;
+    private final MessageRepository messages;
+    private final UserRepository users;
 
     public record ConversationSummary(int conversationId, String label, boolean group,
                                       int unreadCount, LocalDateTime lastReadAt) {
@@ -30,28 +41,22 @@ public class ChatService {
                               LocalDateTime sentAt, LocalDateTime editedAt, boolean read) {
     }
 
-    private final ConversationRepository conversations;
-    private final ParticipantRepository participants;
-    private final MessageRepository messages;
-    private final UserRepository users;
-    private final AuditLogger audit;
-
     public ChatService(ConversationRepository conversations, ParticipantRepository participants,
                        MessageRepository messages, UserRepository users, AuditLogger audit) {
+        super(audit);
         this.conversations = conversations;
         this.participants = participants;
         this.messages = messages;
         this.users = users;
-        this.audit = audit;
     }
 
     @Transactional("chatTransactionManager")
     public int openOrCreateDirectChat(int me, int otherUserId) {
         if (me == otherUserId) {
-            throw new IllegalArgumentException("You cannot start a direct chat with yourself.");
+            fail("You cannot start a direct chat with yourself.");
         }
         if (!users.existsById(otherUserId)) {
-            throw new IllegalArgumentException("No user with id " + otherUserId);
+            fail("No user with id " + otherUserId);
         }
         List<Integer> existing = conversations.findDirectConversationIds(me, otherUserId);
         if (!existing.isEmpty()) {
@@ -63,7 +68,7 @@ public class ChatService {
     @Transactional("chatTransactionManager")
     public int createGroup(String title, int creatorId, List<Integer> memberIds) {
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Group chat needs a title.");
+            fail("Group chat needs a title.");
         }
         LinkedHashSet<Integer> members = new LinkedHashSet<>();
         members.add(creatorId);
@@ -75,19 +80,19 @@ public class ChatService {
             }
         }
         if (members.size() < 2) {
-            throw new IllegalArgumentException("Group needs at least one other member.");
+            fail("Group needs at least one other member.");
         }
         for (int memberId : members) {
             if (!users.existsById(memberId)) {
-                throw new IllegalArgumentException("Unknown member id: " + memberId);
+                fail("Unknown member id: " + memberId);
             }
         }
         String trimmed = title.trim();
         if (trimmed.length() > 100) {
-            throw new IllegalArgumentException("Group title must be at most 100 characters.");
+            fail("Group title must be at most 100 characters.");
         }
         int conversationId = createConversation(trimmed, true, creatorId, new ArrayList<>(members));
-        audit.log(creatorId, "GROUP_CREATED",
+        logAudit(creatorId, "GROUP_CREATED",
                 "Created group '" + trimmed + "' (conversation " + conversationId + ")");
         return conversationId;
     }
@@ -98,7 +103,7 @@ public class ChatService {
         requireParticipant(conversationId, senderId);
         MessageEntity saved = messages.save(new MessageEntity(conversationId, senderId, text));
         markConversationRead(conversationId, senderId);
-        audit.log(senderId, "MESSAGE_SENT",
+        logAudit(senderId, "MESSAGE_SENT",
                 "Sent message to conversation " + conversationId);
         return saved.getMessageId();
     }
@@ -122,11 +127,11 @@ public class ChatService {
         String text = requireNonBlankBody(body);
         MessageEntity message = loadOwnedMessage(conversationId, messageId, userId);
         if (message.isDeleted()) {
-            throw new IllegalArgumentException("That message was deleted.");
+            fail("That message was deleted.");
         }
         message.replaceBody(text);
         MessageEntity saved = messages.save(message);
-        audit.log(userId, "MESSAGE_EDITED",
+        logAudit(userId, "MESSAGE_EDITED",
                 "Rewrote message " + messageId + " in conversation " + conversationId);
         return saved;
     }
@@ -136,26 +141,26 @@ public class ChatService {
         requireParticipant(conversationId, userId);
         MessageEntity message = loadOwnedMessage(conversationId, messageId, userId);
         if (message.isDeleted()) {
-            throw new IllegalArgumentException("That message was already deleted.");
+            fail("That message was already deleted.");
         }
         message.softDelete();
         messages.save(message);
-        audit.log(userId, "MESSAGE_DELETED",
+        logAudit(userId, "MESSAGE_DELETED",
                 "Hid message " + messageId + " in conversation " + conversationId);
     }
 
     @Transactional("chatTransactionManager")
     public long sendAttachment(int conversationId, int senderId, String fileName) {
         if (fileName == null || fileName.isBlank()) {
-            throw new IllegalArgumentException("File name is required.");
+            fail("File name is required.");
         }
         if (fileName.trim().length() > 255) {
-            throw new IllegalArgumentException("File name too long (max 255 characters).");
+            fail("File name too long (max 255 characters).");
         }
         requireParticipant(conversationId, senderId);
         String body = "[attachment] " + fileName.trim();
         MessageEntity saved = messages.save(new MessageEntity(conversationId, senderId, body));
-        audit.log(senderId, "MESSAGE_SENT",
+        logAudit(senderId, "MESSAGE_SENT",
                 "Sent message to conversation " + conversationId);
         return saved.getMessageId();
     }
@@ -246,9 +251,40 @@ public class ChatService {
         return summaries;
     }
 
+    public void requireParticipant(int conversationId, int userId) {
+        if (!conversations.existsById(conversationId)) {
+            fail("No conversation with id " + conversationId);
+        }
+        if (!participants.existsByConversationIdAndUserId(conversationId, userId)) {
+            fail("You are not a member of this conversation.");
+        }
+    }
 
+    private String requireNonBlankBody(String body) {
+        if (body == null || body.isBlank()) {
+            fail("Message body is required.");
+        }
+        String text = body.trim();
+        if (text.length() > MAX_BODY_LENGTH) {
+            fail("Message too long (max " + MAX_BODY_LENGTH + " characters).");
+        }
+        return text;
+    }
 
-    private int createConversation(String title, boolean group, int createdBy, List<Integer> memberIds) {
+    private MessageEntity loadOwnedMessage(int conversationId, long messageId, int userId) {
+        MessageEntity message = messages.findById(messageId)
+                .orElseThrow(() -> new IllegalArgumentException("No message with id " + messageId));
+        if (message.getConversationId() != conversationId) {
+            fail("Message " + messageId + " is not in conversation " + conversationId);
+        }
+        if (message.getSenderId() != userId) {
+            fail("Only the sender can change this message.");
+        }
+        return message;
+    }
+
+    private int createConversation(String title, boolean group, int createdBy,
+                                   List<Integer> memberIds) {
         ConversationEntity saved = conversations.save(new ConversationEntity(title, group, createdBy));
         int conversationId = saved.getConversationId();
         Set<Integer> unique = new LinkedHashSet<>(memberIds);
@@ -258,40 +294,6 @@ public class ChatService {
             participants.save(new ParticipantEntity(conversationId, userId, role));
         }
         return conversationId;
-    }
-
-    public void requireParticipant(int conversationId, int userId) {
-        if (!conversations.existsById(conversationId)) {
-            throw new IllegalArgumentException("No conversation with id " + conversationId);
-        }
-        if (!participants.existsByConversationIdAndUserId(conversationId, userId)) {
-            throw new IllegalArgumentException("You are not a member of this conversation.");
-        }
-    }
-
-    private String requireNonBlankBody(String body) {
-        if (body == null || body.isBlank()) {
-            throw new IllegalArgumentException("Message body is required.");
-        }
-        String text = body.trim();
-        if (text.length() > MAX_BODY_LENGTH) {
-            throw new IllegalArgumentException(
-                    "Message too long (max " + MAX_BODY_LENGTH + " characters).");
-        }
-        return text;
-    }
-
-    private MessageEntity loadOwnedMessage(int conversationId, long messageId, int userId) {
-        MessageEntity message = messages.findById(messageId)
-                .orElseThrow(() -> new IllegalArgumentException("No message with id " + messageId));
-        if (message.getConversationId() != conversationId) {
-            throw new IllegalArgumentException("Message " + messageId
-                    + " is not in conversation " + conversationId);
-        }
-        if (message.getSenderId() != userId) {
-            throw new IllegalArgumentException("Only the sender can change this message.");
-        }
-        return message;
     }
 
     private Map<Integer, String> displayNamesFor(List<Integer> ids) {
