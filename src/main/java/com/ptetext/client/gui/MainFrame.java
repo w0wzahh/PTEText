@@ -162,9 +162,16 @@ public class MainFrame extends JFrame{
                     c.get("unreadCount").asInt()));
             }
             DefaultListModel<String> model = new DefaultListModel<>();
+            if(chats.isEmpty()){
+                model.addElement("No chats yet.");
+            }
             for(ChatItem c : chats){
-                model.addElement(c.label + (c.group ? " (group)" : "")
-                        + (c.unread > 0 ? " [" + c.unread + " unread]" : ""));
+                String entry = esc(c.label) + (c.group ? " (group)" : "")
+                        + (c.unread > 0 ? " [" + c.unread + " unread]" : "");
+                if(c.unread > 0){
+                    entry = "<html><b>" + entry + "</b></html>";
+                }
+                model.addElement(entry);
             }
             chatList.setModel(model);
             if(selectedId != 0){
@@ -336,8 +343,23 @@ public class MainFrame extends JFrame{
             if(currentChat != 0){
                 loadMessages(currentChat, true);
             }
+            if(!ApiClient.isLoggedIn()){
+                sessionExpired();
+            }
         });
         autoRefresh.start();
+    }
+
+    private void sessionExpired(){
+        stopAutoRefresh();
+        JOptionPane.showMessageDialog(this, "Session expired - please log in again.",
+                                        "PTEText", JOptionPane.WARNING_MESSAGE);
+        dispose();
+        new LoginFrame().setVisible(true);
+    }
+
+    private static String esc(String s){
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private void stopAutoRefresh(){
