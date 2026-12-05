@@ -12,4 +12,6 @@ import java.util.List;
 public interface ContactRepository extends JpaRepository<ContactEntity, ContactId> {
 
     List<ContactEntity> findByOwnerId(Integer ownerId);
+
+    boolean existsByOwnerIdAndContactId(Integer ownerId, Integer contactId);
 }

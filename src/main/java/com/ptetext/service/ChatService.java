@@ -6,6 +6,7 @@ import com.ptetext.entity.chat.ParticipantEntity;
 import com.ptetext.repository.chat.ConversationRepository;
 import com.ptetext.repository.chat.MessageRepository;
 import com.ptetext.repository.chat.ParticipantRepository;
+import com.ptetext.repository.users.ContactRepository;
 import com.ptetext.repository.users.UserRepository;
 
 import org.springframework.data.domain.PageRequest;
@@ -32,6 +33,7 @@ public class ChatService extends AbstractChatService {
     private final ParticipantRepository participants;
     private final MessageRepository messages;
     private final UserRepository users;
+    private final ContactRepository contacts;
 
     public record ConversationSummary(int conversationId, String label, boolean group,
                                       int unreadCount, LocalDateTime lastReadAt) {
@@ -42,12 +44,14 @@ public class ChatService extends AbstractChatService {
     }
 
     public ChatService(ConversationRepository conversations, ParticipantRepository participants,
-                       MessageRepository messages, UserRepository users, AuditLogger audit) {
+                       MessageRepository messages, UserRepository users, AuditLogger audit,
+                       ContactRepository contacts) {
         super(audit);
         this.conversations = conversations;
         this.participants = participants;
         this.messages = messages;
         this.users = users;
+        this.contacts = contacts;
     }
 
     @Transactional("chatTransactionManager")
@@ -61,6 +65,9 @@ public class ChatService extends AbstractChatService {
         List<Integer> existing = conversations.findDirectConversationIds(me, otherUserId);
         if (!existing.isEmpty()) {
             return existing.get(0);
+        }
+        if (!contacts.existsByOwnerIdAndContactId(me, otherUserId)) {
+            fail("That user is not in your contacts. Add them first, then start the chat.");
         }
         return createConversation(null, false, me, List.of(me, otherUserId));
     }
@@ -128,6 +135,9 @@ public class ChatService extends AbstractChatService {
         MessageEntity message = loadOwnedMessage(conversationId, messageId, userId);
         if (message.isDeleted()) {
             fail("That message was deleted.");
+        }
+        if (message.getBody() != null && message.getBody().startsWith("[attachment] ")) {
+            fail("Attachment messages can't be edited - the file reference would break.");
         }
         message.replaceBody(text);
         MessageEntity saved = messages.save(message);

@@ -34,8 +34,13 @@ class ChatServiceTest {
         conversations = mock(ConversationRepository.class);
         participants = mock(ParticipantRepository.class);
         messages = mock(MessageRepository.class);
+        com.ptetext.repository.users.ContactRepository contacts =
+                mock(com.ptetext.repository.users.ContactRepository.class);
+        org.mockito.Mockito.when(contacts.existsByOwnerIdAndContactId(
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(true);
         chat = new ChatService(conversations, participants, messages,
-                mock(UserRepository.class), mock(AuditLogger.class));
+                mock(UserRepository.class), mock(AuditLogger.class), contacts);
     }
 
     @Test
