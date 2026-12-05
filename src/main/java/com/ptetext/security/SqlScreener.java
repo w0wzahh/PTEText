@@ -4,47 +4,34 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 
-/**
- * Spots SQL-injection-shaped input and refuses it loudly.
- *
- * Everything in this app already goes through parameterized JPA queries and
- * stored procedures, so nothing here was ever actually injectable - the worst
- * a payload could do was sit in a varchar looking silly. This class exists so
- * that when someone pastes ' OR '1'='1 into the login box they at least get
- * heckled for it, and the attempt lands in the activity log.
- *
- * Patterns are anchored on the characters an injection needs to break out of
- * a string literal (quotes, parens, comment markers), so normal chat like
- * "it's nice" or "how do I drop in?" sails through.
- */
 public final class SqlScreener {
 
     private static final List<Pattern> PATTERNS = List.of(
-            // quote or backtick followed by boolean logic - the universal breakout
+
             Pattern.compile("('|\"|`)\\s*(or|and)\\s", Pattern.CASE_INSENSITIVE),
-            // numeric tautology: or 1=1, and 2=2
+
             Pattern.compile("\\b(or|and)\\s+\\d+\\s*=\\s*\\d+", Pattern.CASE_INSENSITIVE),
-            // quoted tautology: '1'='1
+
             Pattern.compile("'\\d+'\\s*=\\s*'\\d+'", Pattern.CASE_INSENSITIVE),
-            // union-based extraction
+
             Pattern.compile("union\\s+(all\\s+)?select", Pattern.CASE_INSENSITIVE),
-            // quote escaping into a keyword: ' drop / ') delete
+
             Pattern.compile("('|\"|`)\\)?\\s*;?\\s*(drop|select|insert|update|delete|alter|truncate)\\s",
                     Pattern.CASE_INSENSITIVE),
-            // quote followed by a comment marker: '--  '#  '/*
+
             Pattern.compile("('|\"|`)\\s*(--|#|/\\*)", Pattern.CASE_INSENSITIVE),
-            // stacked query terminator mid-input
+
             Pattern.compile(";\\s*(drop|delete|update|insert|alter|truncate)\\s", Pattern.CASE_INSENSITIVE),
-            // sql server nasties
+
             Pattern.compile("xp_cmdshell|sp_executesql", Pattern.CASE_INSENSITIVE),
-            // time-based blind: sleep(5) / benchmark(
+
             Pattern.compile("\\b(sleep|benchmark)\\s*\\(", Pattern.CASE_INSENSITIVE),
-            // error-based extraction
+
             Pattern.compile("\\b(extractvalue|updatexml)\\s*\\(", Pattern.CASE_INSENSITIVE),
-            // schema enumeration and file exfiltration
+
             Pattern.compile("information_schema", Pattern.CASE_INSENSITIVE),
             Pattern.compile("into\\s+(out|dump)file", Pattern.CASE_INSENSITIVE),
-            // hex-encoded concat trick: concat(0x...)
+
             Pattern.compile("concat\\s*\\(\\s*0x", Pattern.CASE_INSENSITIVE)
     );
 
@@ -94,7 +81,6 @@ public final class SqlScreener {
     private SqlScreener() {
     }
 
-    /** True if the input looks like an injection attempt rather than human text. */
     public static boolean isSuspicious(String input) {
         if (input == null || input.length() < 3) {
             return false;
@@ -107,10 +93,6 @@ public final class SqlScreener {
         return false;
     }
 
-    /**
-     * Throws IllegalArgumentException with a heckle if the input is
-     * injection-shaped. Returns quietly otherwise.
-     */
     public static void check(String input) {
         if (isSuspicious(input)) {
             throw new IllegalArgumentException(pickClapback());

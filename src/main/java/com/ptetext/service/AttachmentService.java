@@ -36,7 +36,6 @@ public class AttachmentService {
 
     public AttachmentEntity findFileByName(String name) {
 
-
         return repo.findFileByName(name)
                 .orElseThrow(() -> new NoFileFoundException(name + "was not found"));
     }
@@ -151,7 +150,7 @@ public class AttachmentService {
         try {
             Files.deleteIfExists(resolveInUploadDir(file.getStoredPath()));
         } catch (IOException ignored) {
-            // row still gets deleted - a missing/unreadable file must not block it
+
         }
         repo.fileDeletion(attachmentId);
         audit.log(userId, "ATTACHMENT_DELETED",

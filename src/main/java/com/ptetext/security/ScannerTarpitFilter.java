@@ -9,12 +9,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * sqlmap and friends identify themselves in the user-agent header because
- * nobody using them ever bothers to change the default. When that happens we
- * skip the entire application and answer directly. It only reads the header,
- * never the body, so it can't interfere with anything legitimate.
- */
 @Component
 public class ScannerTarpitFilter extends OncePerRequestFilter {
 
