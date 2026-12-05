@@ -1,6 +1,6 @@
 # Contacts
 
-Section 3, owned by Kamil. A per-user contact list with optional
+Section 3, owned by Kamil (@panahikamil2-png). A per-user contact list with optional
 nicknames. Swagger tag: **Contacts**, under `/api/contacts`.
 
 This one has some history. Kamil built it on a branch that drifted too

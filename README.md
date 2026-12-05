@@ -89,12 +89,12 @@ Six people, one slice each. The recipe for building your slice is in
 
 | Slice | Owner | Covers | Status |
 |-------|-------|--------|--------|
-| Foundation + Accounts | **w0wzahh** (lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** — copy this pattern; see [docs/11](docs/11-accounts-and-auth.md) |
-| Conversations & messages | **@jobayed003** | `ChatService`, `ChatController`, message/participant repos | **done** — `/api/chat` (+ edit/soft-delete); see [docs/10](docs/10-conversations-and-messages.md) |
-| Contacts | **panahikamil2-png** | `ContactRepository` queries, `ContactService`, `ContactController` | **done** — `/api/contacts`; see [docs/13](docs/13-contacts.md) |
-| Activity log | **leylamova1404-bit** | `ActivityLogRepository` + `LogController` | **done** — `/api/logs`; see [docs/14](docs/14-activity-log.md) |
-| Attachments | **Doomsdaysfall** | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** — `/api/attachment`; see [docs/12](docs/12-attachments.md) |
-| Client / UI | **KuroNeko951** | Swing client in `client/gui/` (run via `scripts/run-client.bat`) | **done** — see [docs/16](docs/16-console-client.md) |
+| Foundation + Accounts | **w0wzahh** (Emre, lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** — copy this pattern; see [docs/11](docs/11-accounts-and-auth.md) |
+| Conversations & messages | **@jobayed003** (Jobayed) | `ChatService`, `ChatController`, message/participant repos | **done** — `/api/chat` (+ edit/soft-delete); see [docs/10](docs/10-conversations-and-messages.md) |
+| Contacts | **panahikamil2-png** (Kamil) | `ContactRepository` queries, `ContactService`, `ContactController` | **done** — `/api/contacts`; see [docs/13](docs/13-contacts.md) |
+| Activity log | **leylamova1404-bit** (Leyla) | `ActivityLogRepository` + `LogController` | **done** — `/api/logs`; see [docs/14](docs/14-activity-log.md) |
+| Attachments | **Doomsdaysfall** (Douglass) | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** — `/api/attachment`; see [docs/12](docs/12-attachments.md) |
+| Client / UI | **KuroNeko951** (Aditya) | Swing client in `client/gui/` (run via `scripts/run-client.bat`) | **done** — see [docs/16](docs/16-console-client.md) |
 
 
 ## Documentation

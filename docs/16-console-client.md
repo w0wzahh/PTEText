@@ -1,6 +1,6 @@
 # Console client (Swing GUI)
 
-Section 6, owned by KuroNeko. Despite the name it's a Swing desktop
+Section 6, owned by Aditya (@KuroNeko951). Despite the name it's a Swing desktop
 client, not a console app - the pivot happened mid-project and the name
 stuck. Lives in `src/main/java/com/ptetext/client/gui/`, three files:
 `ApiClient` (the HTTP layer), `LoginFrame`, `MainFrame`, plus

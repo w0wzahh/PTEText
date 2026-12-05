@@ -1,6 +1,6 @@
 # Attachments
 
-Section 7, owned by @doomsdaysfall. Sending files in conversations,
+Section 7, owned by Douglass (@Doomsdaysfall). Sending files in conversations,
 downloading them again, and deleting them. Swagger tag: **Attachments**,
 under `/api/attachments`.
 

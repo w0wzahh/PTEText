@@ -1,7 +1,7 @@
 # Conversations & messages
 
 This is section 4 — DMs, groups, sending texts, reading them, editing,
-soft-deleting, and read receipts. Owned by **@jobayed003**.
+soft-deleting, and read receipts. Owned by Jobayed (**@jobayed003**).
 
 If you just want to click around, open Swagger
 (http://localhost:8080/swagger-ui/index.html) and look for the **Chat** tag.

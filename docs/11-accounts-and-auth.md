@@ -1,7 +1,7 @@
 # Accounts & auth
 
 Section 2. Registering, logging in, sessions, password changes and the
-user directory. Owned by @w0wzahh. This was the first slice that got
+user directory. Owned by Emre (@w0wzahh). This was the first slice that got
 built, and the other sections copy its shape, so most of what you see
 here shows up again in the other docs.
 

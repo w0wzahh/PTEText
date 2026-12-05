@@ -1,6 +1,6 @@
 # Activity log
 
-Section 5, owned by Leyla. Every sensitive action in the app writes a
+Section 5, owned by Leyla (@leylamova1404-bit). Every sensitive action in the app writes a
 row to `ptetext_system.activity_log`: logins, failed logins, lockouts,
 registrations, password changes, messages sent, edits, deletes, group
 creation, contact adds.
