@@ -101,7 +101,11 @@ public class ApiClient {
                 JsonNode root = call("POST", "/api/auth/login", Map.of("username",username,"password",password));
                 
                 //set data
-                sessionId = root.get("sessionId").asText();
+                JsonNode token = root.get("sessionId");
+                if(token == null || token.asText().isBlank()){
+                    throw new ApiException(500, "Unexpected login response from server.");
+                }
+                sessionId = token.asText();
                 myName = root.path("user").path("displayName").asText();
                 myId = root.path("user").path("userId").asInt();
             }
@@ -134,12 +138,12 @@ public class ApiClient {
         //create chats
             public static int createDirectChat(int receiverId) throws Exception{
                 JsonNode r = call("POST", "/api/chat/direct", Map.of("sessionId",sid(),"otherUserId",receiverId));
-                return r.get("conversationId").asInt();
+                return r.path("conversationId").asInt();
             }
 
             public static int createGroupChat(String title, List<Integer>id_list) throws Exception{
                 JsonNode r = call("POST", "/api/chat/group", Map.of("sessionId",sid(),"title",title, "memberIds",id_list));
-                return r.get("conversationId").asInt();
+                return r.path("conversationId").asInt();
             }
         
         //message view
@@ -179,7 +183,7 @@ public class ApiClient {
                 call("POST", "/api/contacts", body);
             }
             public static void removeContact(int userId) throws Exception{
-                call("DELETE", "/api/contacts/"+userId+"?sessionId"+sid(), null);
+                call("DELETE", "/api/contacts/"+userId+"?sessionId="+sid(), null);
             }
     //main class
         public static void main(String[] args) {
