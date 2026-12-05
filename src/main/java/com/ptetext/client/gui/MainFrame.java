@@ -155,12 +155,12 @@ public class MainFrame extends JFrame{
                 sb.append("(no messages yet)");
             }
             for(JsonNode m : msgs){
-                String when = m.get("sentAt").asText();
+                String when = m.path("sentAt").asText();
                 if(when.length() > 16){ when = when.substring(11,16); }
-                sb.append("[").append(m.get("messageId").asLong()).append("] ")
+                sb.append("[").append(m.path("messageId").asLong()).append("] ")
                     .append(when).append("  ")
-                    .append(m.get("senderName").asText()).append(": ")
-                    .append(m.get("body").asText());
+                    .append(m.path("senderName").asText()).append(": ")
+                    .append(m.path("body").asText());
                 if(m.hasNonNull("editedAt")){ sb.append(" (edited)"); }
                 sb.append("\n");
             }
@@ -190,10 +190,10 @@ public class MainFrame extends JFrame{
             chats.clear();
             for(JsonNode c : ApiClient.listChats()){
                 chats.add(new ChatItem(
-                    c.get("conversationId").asInt(),
-                    c.get("label").asText(),
-                    c.get("group").asBoolean(),
-                    c.get("unreadCount").asInt()));
+                    c.path("conversationId").asInt(),
+                    c.path("label").asText(),
+                    c.path("group").asBoolean(),
+                    c.path("unreadCount").asInt()));
             }
             DefaultListModel<String> model = new DefaultListModel<>();
             if(chats.isEmpty()){
@@ -245,7 +245,7 @@ public class MainFrame extends JFrame{
         try{
             List<JsonNode>users = new ArrayList<>();
             for(JsonNode u : ApiClient.listUsers()){
-                if(u.get("userId").asInt() != ApiClient.myId()){
+                if(u.path("userId").asInt() != ApiClient.myId()){
                     users.add(u);
                 }
             }
@@ -268,7 +268,7 @@ public class MainFrame extends JFrame{
                                                     JOptionPane.PLAIN_MESSAGE);
             if(result != JOptionPane.OK_OPTION){ return; }
             if(list.getSelectedIndex() < 0){ return; }
-            int otherId = users.get(list.getSelectedIndex()).get("userId").asInt();
+            int otherId = users.get(list.getSelectedIndex()).path("userId").asInt();
 
             int cid = ApiClient.createDirectChat(otherId);
             refreshChats();
@@ -285,7 +285,7 @@ public class MainFrame extends JFrame{
         try{
             List<JsonNode> users = new ArrayList<>();
             for(JsonNode u : ApiClient.listUsers()){
-                if(u.get("userId").asInt() != ApiClient.myId()){
+                if(u.path("userId").asInt() != ApiClient.myId()){
                     users.add(u);
                 }
             }
@@ -310,7 +310,7 @@ public class MainFrame extends JFrame{
             if(picked.length == 0){ return; }
             List<Integer> ids = new ArrayList<>();
             for(int idx : picked){
-                ids.add(users.get(idx).get("userId").asInt());
+                ids.add(users.get(idx).path("userId").asInt());
             }
 
             int cid = ApiClient.createGroupChat(title.trim(), ids);

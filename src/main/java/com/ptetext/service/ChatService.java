@@ -137,7 +137,7 @@ public class ChatService extends AbstractChatService {
             fail("That message was deleted.");
         }
         if (message.getBody() != null && message.getBody().startsWith("[attachment] ")) {
-            fail("Attachment messages can't be edited - the file reference would break.");
+            fail("Attachment messages can't be edited the file reference would break.");
         }
         message.replaceBody(text);
         MessageEntity saved = messages.save(message);
@@ -152,6 +152,9 @@ public class ChatService extends AbstractChatService {
         MessageEntity message = loadOwnedMessage(conversationId, messageId, userId);
         if (message.isDeleted()) {
             fail("That message was already deleted.");
+        }
+        if (message.getBody() != null && message.getBody().startsWith("[attachment] ")) {
+            fail("Delete the attachment itself instead the message goes with it.");
         }
         message.softDelete();
         messages.save(message);
