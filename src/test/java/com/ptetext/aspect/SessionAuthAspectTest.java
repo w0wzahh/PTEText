@@ -33,7 +33,7 @@ class SessionAuthAspectTest {
     @BeforeEach
     void setUp() {
         auth = mock(AuthService.class);
-        aspect = new SessionAuthAspect(auth);
+        aspect = new SessionAuthAspect(auth, mock(com.ptetext.service.AuditLogger.class));
         pjp = mock(ProceedingJoinPoint.class);
         sig = mock(MethodSignature.class);
         when(pjp.getSignature()).thenReturn(sig);

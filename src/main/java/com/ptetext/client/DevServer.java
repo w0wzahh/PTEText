@@ -6,7 +6,6 @@ import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Ensures the PTEText API is running on localhost:8080, starting it via scripts/run.bat if not. */
 public class DevServer {
 
     private static final int SERVER_PORT = 8080;

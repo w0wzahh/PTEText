@@ -1,6 +1,8 @@
 package com.ptetext.aspect;
 
 import com.ptetext.dto.Dtos.ErrorResponse;
+import com.ptetext.security.SqlScreener;
+import com.ptetext.service.AuditLogger;
 import com.ptetext.service.AuthService;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -18,13 +20,22 @@ import java.util.Optional;
 public class SessionAuthAspect {
 
     private final AuthService auth;
+    private final AuditLogger audit;
 
-    public SessionAuthAspect(AuthService auth) {
+    public SessionAuthAspect(AuthService auth, AuditLogger audit) {
         this.auth = auth;
+        this.audit = audit;
     }
 
     @Around("@annotation(com.ptetext.aspect.RequiresSession)")
     public Object gateAccess(ProceedingJoinPoint joinPoint) throws Throwable {
+        String suspicious = findSuspiciousInput(joinPoint.getArgs());
+        if (suspicious != null) {
+            audit.log(null, "SQLI_ATTEMPT",
+                    suspicious.length() > 200 ? suspicious.substring(0, 200) : suspicious);
+            return ResponseEntity.badRequest()
+                    .body(new ErrorResponse(SqlScreener.pickClapback()));
+        }
         String sessionId = findSessionId(joinPoint);
         Optional<Integer> userId = sessionId == null
                 ? Optional.empty()
@@ -39,6 +50,26 @@ public class SessionAuthAspect {
         } finally {
             SessionContext.clear();
         }
+    }
+
+    private String findSuspiciousInput(Object[] args) {
+        for (Object arg : args) {
+            if (arg instanceof String s && SqlScreener.isSuspicious(s)) {
+                return s;
+            }
+            if (arg != null && arg.getClass().isRecord()) {
+                for (java.lang.reflect.RecordComponent c : arg.getClass().getRecordComponents()) {
+                    try {
+                        if (c.getAccessor().invoke(arg) instanceof String v
+                                && SqlScreener.isSuspicious(v)) {
+                            return v;
+                        }
+                    } catch (ReflectiveOperationException ignored) {
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private String findSessionId(ProceedingJoinPoint joinPoint) {

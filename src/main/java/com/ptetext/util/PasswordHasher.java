@@ -29,7 +29,7 @@ public final class PasswordHasher {
     }
 
     public static boolean needsRehash(String storedHash) {
-        return !storedHash.startsWith(BCRYPT_PREFIX);
+        return storedHash == null || !storedHash.startsWith(BCRYPT_PREFIX);
     }
 
     public static boolean verify(String password, String salt, String expectedHash) {
