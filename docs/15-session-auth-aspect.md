@@ -33,7 +33,7 @@ is 401, not a free pass.
 ## Why authorization and not logging
 
 AOP examples in textbooks are usually logging or timing, but those are
-decorative — the app works fine without them, which makes the aspect
+decorative - the app works fine without them, which makes the aspect
 look like homework stapled on afterwards. Authorization is the case
 where the cross-cutting part is real: it genuinely applies to most
 endpoints, it genuinely has nothing to do with the business logic
@@ -42,7 +42,7 @@ diff deleted more code than it added, which is usually a good sign.
 
 ## Tests
 
-`SessionAuthAspectTest` — 5 tests: missing token rejected, invalid
+`SessionAuthAspectTest` - 5 tests: missing token rejected, invalid
 token rejected, valid token lets the method run, the user id is
 visible inside the method through the context, and the context is
 cleared afterwards.

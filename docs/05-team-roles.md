@@ -64,7 +64,7 @@ example (`AuthController` → `AuthService` → `UserRepository` → `UserEntity
 - **#6** Prettier web client (framework, websockets, whatever)
 - **#7** BCrypt password hashing, small but important
 
-Cut for scope: #4 message search and #8 socket server — REST +
+Cut for scope: #4 message search and #8 socket server - REST +
 periodic refresh is enough for the demo.
 
 No issue left unclaimed, if you finish yours early, grab another or help

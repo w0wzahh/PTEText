@@ -14,7 +14,7 @@ which returns the most recent rows for the operations side of things.
 
 The write side is deliberately fire-and-forget. If the system database
 is down, the warning goes to stderr and the request carries on. Audit
-logging must never take the actual feature down with it — a login that
+logging must never take the actual feature down with it - a login that
 works should not fail because the log table is unreachable. There's a
 test that pins this behavior so nobody "fixes" it later.
 
@@ -33,5 +33,5 @@ It's visible proof the throttle does something.
 
 ## Tests
 
-`AuditLoggerTest` — 2 tests: the procedure is called with the right
+`AuditLoggerTest` - 2 tests: the procedure is called with the right
 parameters, and a database failure never propagates to the caller.

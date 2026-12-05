@@ -24,7 +24,7 @@ Look at `UserRepository` and `MessageRepository` for examples.
 ## Level 2: custom queries with @Query (JPQL)
 
 When the method name gets silly long or you need joins/aggregations, write
-JPQL — it's SQL but against entity names (`UserEntity`) and field names
+JPQL - it's SQL but against entity names (`UserEntity`) and field names
 (`userId`), not table/column names:
 
 ```java
@@ -53,7 +53,7 @@ Need actual table names (cross-DB joins, fancy stuff)? `nativeQuery = true`:
 Procedures live in the database (defined in `sql/05`, already loaded when
 you run `setup-db.bat`). Two ways to call them:
 
-### a) `@Procedure` on a repository — for procs in `ptetext_users`
+### a) `@Procedure` on a repository - for procs in `ptetext_users`
 
 ```java
 @Procedure(procedureName = "sp_register_user", outputParameterName = "p_user_id")
@@ -67,7 +67,7 @@ void openSession(Integer p_user_id, String p_token, Integer p_hours);
 Parameter names must match the procedure's parameter names (`p_username`
 etc.). OUT params come back as the return value via `outputParameterName`.
 
-### b) `StoredProcedureQuery` — for procs outside a repository's database
+### b) `StoredProcedureQuery` - for procs outside a repository's database
 
 `sp_log_action` lives in `ptetext_system` and is shared by every service,
 so it doesn't belong to one repository. `AuditLogger` injects the
@@ -100,11 +100,11 @@ Copy `service/AuditLogger.java` if you need this pattern.
    from a different DB, document that it needs the
    `StoredProcedureQuery` path.
 2. **Prefer derived methods**, then `@Query`, then procedures. Procedures
-   are for logic you want in the DB (atomic registration, cleanup) — the
+   are for logic you want in the DB (atomic registration, cleanup) - the
    professor requires at least 3, we have 4, no need to overdo it.
 3. **JDBC URL detail:** `noAccessToProcedureBodies=true` is in
    `application.properties` because MariaDB's driver can't read procedure
-   parameter metadata without it. Don't remove it — OUT params silently
+   parameter metadata without it. Don't remove it - OUT params silently
    break.
 4. Each database has its own persistence unit (`config/*DbConfig.java`).
    A repository only sees entities and procs in its own database. If a

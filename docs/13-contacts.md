@@ -10,11 +10,11 @@ history.
 
 ## Endpoints
 
-- `GET /api/contacts?sessionId=` — your contacts, each with userId,
+- `GET /api/contacts?sessionId=` - your contacts, each with userId,
   username, displayName, nickname and favorite.
-- `POST /api/contacts` — body `{"sessionId","username","nickname"}`.
+- `POST /api/contacts` - body `{"sessionId","username","nickname"}`.
   Nickname is optional. Returns 201.
-- `DELETE /api/contacts/{userId}?sessionId=` — removes them, 204.
+- `DELETE /api/contacts/{userId}?sessionId=` - removes them, 204.
 
 ## Behavior worth knowing
 
@@ -36,7 +36,7 @@ doesn't erase your history with them, it just stops new ones.
 
 ## Tests
 
-`ContactServiceTest` — 9 tests: blank username rejected, unknown user
+`ContactServiceTest` - 9 tests: blank username rejected, unknown user
 rejected, adding yourself rejected, a normal add saves and writes the
 audit row, re-adding updates the nickname, the list joins the user
 details correctly, deleted users get skipped, remove works. All Mockito.

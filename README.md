@@ -82,19 +82,19 @@ Layers: `controller/` -> `service/` -> `repository/` -> `entity/` -> MySQL.
 Each entity picks its database via `@Table(catalog = "ptetext_...")`.
 Details: [docs/02-architecture.md](docs/02-architecture.md)
 
-## Team — who owns what
+## Team - who owns what
 
 Six people, one slice each. The recipe for building your slice is in
 [docs/05-team-roles.md](docs/05-team-roles.md).
 
 | Slice | Owner | Covers | Status |
 |-------|-------|--------|--------|
-| Foundation + Accounts | **w0wzahh** (Emre, lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** — copy this pattern; see [docs/11](docs/11-accounts-and-auth.md) |
-| Conversations & messages | **@jobayed003** (Jobayed) | `ChatService`, `ChatController`, message/participant repos | **done** — `/api/chat` (+ edit/soft-delete); see [docs/10](docs/10-conversations-and-messages.md) |
-| Contacts | **panahikamil2-png** (Kamil) | `ContactRepository` queries, `ContactService`, `ContactController` | **done** — `/api/contacts`; see [docs/13](docs/13-contacts.md) |
-| Activity log | **leylamova1404-bit** (Leyla) | `ActivityLogRepository` + `LogController` | **done** — `/api/logs`; see [docs/14](docs/14-activity-log.md) |
-| Attachments | **Doomsdaysfall** (Douglass) | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** — `/api/attachment`; see [docs/12](docs/12-attachments.md) |
-| Client / UI | **KuroNeko951** (Aditya) | Swing client in `client/gui/` (run via `scripts/run-client.bat`) | **done** — see [docs/16](docs/16-console-client.md) |
+| Foundation + Accounts | **w0wzahh** (Emre, lead) | build, `sql/`, scripts, auth endpoints, sessions, hashing, throttle, health | **done** - copy this pattern; see [docs/11](docs/11-accounts-and-auth.md) |
+| Conversations & messages | **@jobayed003** (Jobayed) | `ChatService`, `ChatController`, message/participant repos | **done** - `/api/chat` (+ edit/soft-delete); see [docs/10](docs/10-conversations-and-messages.md) |
+| Contacts | **panahikamil2-png** (Kamil) | `ContactRepository` queries, `ContactService`, `ContactController` | **done** - `/api/contacts`; see [docs/13](docs/13-contacts.md) |
+| Activity log | **leylamova1404-bit** (Leyla) | `ActivityLogRepository` + `LogController` | **done** - `/api/logs`; see [docs/14](docs/14-activity-log.md) |
+| Attachments | **Doomsdaysfall** (Douglass) | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** - `/api/attachment`; see [docs/12](docs/12-attachments.md) |
+| Client / UI | **KuroNeko951** (Aditya) | Swing client in `client/gui/` (run via `scripts/run-client.bat`) | **done** - see [docs/16](docs/16-console-client.md) |
 
 
 ## Documentation
@@ -109,7 +109,7 @@ Six people, one slice each. The recipe for building your slice is in
 | [docs/06-user-manual.md](docs/06-user-manual.md) | the API endpoints as they land |
 | [docs/01-project-concept.md](docs/01-project-concept.md) | the proposal |
 | [docs/08-requirements-map.md](docs/08-requirements-map.md) | assignment requirements → where implemented |
-| [docs/09-sql-queries-and-procedures.md](docs/09-sql-queries-and-procedures.md) | derived methods, @Query JPQL, stored procs — how to query |
+| [docs/09-sql-queries-and-procedures.md](docs/09-sql-queries-and-procedures.md) | derived methods, @Query JPQL, stored procs - how to query |
 | [docs/10-conversations-and-messages.md](docs/10-conversations-and-messages.md) | section 4: chat API, DMs, groups, edit/soft-delete, read receipts |
 | [docs/11-accounts-and-auth.md](docs/11-accounts-and-auth.md) | section 2: register, login, sessions, hashing, throttle |
 | [docs/12-attachments.md](docs/12-attachments.md) | section 7: upload, find, download, delete files |

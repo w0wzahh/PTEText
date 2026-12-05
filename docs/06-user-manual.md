@@ -17,20 +17,20 @@ Swagger (or curl/Postman) is how you use the app.
 | `POST /api/auth/login` | log in, body: `{"username","password"}` → returns a `sessionId` (valid 12h) |
 | `POST /api/auth/logout` | kill a session, body: `{"sessionId":"..."}` |
 | `GET /api/auth/session/{token}` | check a token is still valid → `{"userId":N}` |
-| `POST /api/auth/change-password` | change your password — body: `{"sessionId","currentPassword","newPassword"}` → `204` |
+| `POST /api/auth/change-password` | change your password - body: `{"sessionId","currentPassword","newPassword"}` → `204` |
 | `GET /api/users` | list every registered user |
-| `POST /api/chat/direct` | open/reuse a DM — `{"sessionId","otherUserId"}` → conversationId |
-| `POST /api/chat/group` | create a group — `{"sessionId","title","memberIds":[..]}` → `201` |
+| `POST /api/chat/direct` | open/reuse a DM - `{"sessionId","otherUserId"}` → conversationId |
+| `POST /api/chat/group` | create a group - `{"sessionId","title","memberIds":[..]}` → `201` |
 | `GET /api/chat?sessionId=` | list my conversations (label, unreadCount, lastReadAt) |
-| `POST /api/chat/{id}/messages` | send — `{"sessionId","body"}` → `201` |
+| `POST /api/chat/{id}/messages` | send - `{"sessionId","body"}` → `201` |
 | `GET /api/chat/{id}/messages?sessionId=` | read messages (read flag shows if others saw it) |
-| `POST /api/chat/{id}/read` | mark conversation read — `{"sessionId"}` → `204` |
-| `PATCH /api/chat/{id}/messages/{messageId}` | rewrite your message — `{"sessionId","body"}` → updated message |
-| `DELETE /api/chat/{id}/messages/{messageId}` | soft-delete your message — body `{"sessionId"}` → `204` |
+| `POST /api/chat/{id}/read` | mark conversation read - `{"sessionId"}` → `204` |
+| `PATCH /api/chat/{id}/messages/{messageId}` | rewrite your message - `{"sessionId","body"}` → updated message |
+| `DELETE /api/chat/{id}/messages/{messageId}` | soft-delete your message - body `{"sessionId"}` → `204` |
 
 Demo accounts (password `password123`): `alice`, `bob`, `carol`, `dave`,
 `erin`, `frank`. Seed data already has a DM (alice↔bob) and a "Project Team"
-group — log in as `alice` and `GET /api/chat` to see them.
+group - log in as `alice` and `GET /api/chat` to see them.
 
 ## A normal session looks like
 

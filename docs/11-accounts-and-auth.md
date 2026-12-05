@@ -22,13 +22,13 @@ aspect checks the token first (see docs/15).
 
 ## Endpoints
 
-**Register** — `POST /register` with `{"username","password","displayName"}`.
+**Register** - `POST /register` with `{"username","password","displayName"}`.
 Username must be non-blank and unique, password at least 8 characters.
 The insert goes through the `sp_register_user` stored procedure instead
 of a plain JPA save because the assignment requires procedure usage.
 Returns 201, writes a `REGISTER` audit row.
 
-**Login** — `POST /login` with `{"username","password"}`. Returns
+**Login** - `POST /login` with `{"username","password"}`. Returns
 `{"sessionId","user":{...}}`. The token is a UUID valid for 12 hours,
 created through `sp_open_session`. Wrong password and unknown username
 both return the same 401 so you can't probe which usernames exist.
@@ -36,27 +36,27 @@ Failed logins write `LOGIN_FAILED` rows, successful ones write `LOGIN`.
 Each login also runs `sp_cleanup_expired_sessions` first so dead rows
 don't pile up.
 
-**Throttle** — `LoginThrottle` counts failures per username. 5 failures
+**Throttle** - `LoginThrottle` counts failures per username. 5 failures
 in 60 seconds locks the account for 30 seconds, and while it's locked
 even the right password is rejected. Keys are case-insensitive, a
 successful login resets the counter, and failures outside the window
 don't count. Locked attempts write `LOGIN_LOCKED`.
 
-**Logout** — `POST /logout` with `{"sessionId"}`. Sets `is_valid` to 0.
+**Logout** - `POST /logout` with `{"sessionId"}`. Sets `is_valid` to 0.
 The token is dead from that point on.
 
-**Change password** — `POST /change-password` with
+**Change password** - `POST /change-password` with
 `{"sessionId","currentPassword","newPassword"}`. Requires the correct
 current password. Stores the new hash as BCrypt, writes
 `PASSWORD_CHANGED`, and invalidates your *other* sessions. The session
-you're using stays valid. (It didn't originally — that was a bug we
+you're using stays valid. (It didn't originally - that was a bug we
 fixed the day before the deadline.)
 
-**Check a token** — `GET /session/{token}` returns the user id if valid,
+**Check a token** - `GET /session/{token}` returns the user id if valid,
 401 if not. Public so a client can decide whether to show the login
 screen.
 
-**User directory** — `GET /api/users?sessionId=` returns everyone as
+**User directory** - `GET /api/users?sessionId=` returns everyone as
 `UserDto`s. No hashes or salts ever leave the service layer. The
 contacts screen and the group picker read from this.
 
@@ -71,15 +71,15 @@ BCrypt.
 
 ## Tests
 
-- `AuthServiceTest` — 10 tests: registration validation, the procedure
+- `AuthServiceTest` - 10 tests: registration validation, the procedure
   gets called, wrong-password login returns empty and audits, login
   creates the session, change-password rejects the wrong current
   password, locks after five failures.
-- `LoginThrottleTest` — 7 tests: locks at the max, four failures don't
+- `LoginThrottleTest` - 7 tests: locks at the max, four failures don't
   lock, success clears the count, the lock expires, case-insensitivity,
   old failures don't count.
-- `PasswordHasherTest` — 15 tests for both formats and the upgrade path.
-- `AuditLoggerTest` — 2 tests, shared with section 5: the procedure is
+- `PasswordHasherTest` - 15 tests for both formats and the upgrade path.
+- `AuditLoggerTest` - 2 tests, shared with section 5: the procedure is
   called correctly, and a database failure never propagates.
 
 All Mockito, no database needed. `mvn test` runs everything.

@@ -39,19 +39,19 @@ projects get wrong, so it's worth mentioning.
 
 ## Endpoints
 
-- `POST /fileupload/{conversationId}` — multipart, fields `sessionId`
+- `POST /fileupload/{conversationId}` - multipart, fields `sessionId`
   and `file`. Returns 201 with the attachment id.
-- `POST /filedownload/{conversationId}` — body `{"sessionId","searchType","input"}`.
+- `POST /filedownload/{conversationId}` - body `{"sessionId","searchType","input"}`.
   You can look a file up by id, name, type or uploader. Returns the raw
   bytes with the original filename in the content-disposition header.
   If the stored mime type is missing or garbage we fall back to
   octet-stream instead of crashing.
-- `DELETE /fileDeletion/{attachmentId}?sessionId=` — owner only, 204 on
+- `DELETE /fileDeletion/{attachmentId}?sessionId=` - owner only, 204 on
   success.
 
 ## Tests
 
-`AttachmentServiceTest` — 17 tests. The important ones: when the disk
+`AttachmentServiceTest` - 17 tests. The important ones: when the disk
 write fails the message row goes too, when the insert fails the stored
 file gets deleted, path traversal in filenames is rejected, downloading
 by id/name/uploader all work and all throw on a miss, delete refuses
