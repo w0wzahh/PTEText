@@ -27,6 +27,11 @@ public interface SessionRepository extends JpaRepository<SessionEntity, String> 
             + "WHERE s.userId = :userId AND s.valid = true")
     int invalidateAllForUserId(@Param("userId") int userId);
 
+    @Modifying
+    @Query("UPDATE SessionEntity s SET s.valid = false "
+            + "WHERE s.userId = :userId AND s.valid = true AND s.sessionId <> :exceptToken")
+    int invalidateAllForUserIdExcept(@Param("userId") int userId, @Param("exceptToken") String exceptToken);
+
     @Procedure("sp_open_session")
     void openSession(Integer p_user_id, String p_token, Integer p_hours);
 

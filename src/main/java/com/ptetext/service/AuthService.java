@@ -95,7 +95,7 @@ public class AuthService {
         requireValidPassword(newPassword);
         user.setCredentials(PasswordHasher.hashPassword(newPassword), "");
         users.save(user);
-        sessions.invalidateAllForUserId(userId);
+        sessions.invalidateAllForUserIdExcept(userId, sessionId);
         audit.log(userId, "PASSWORD_CHANGED", "Password updated");
     }
 
