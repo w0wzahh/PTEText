@@ -6,10 +6,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.sound.midi.Patch;
+//import javax.sound.midi.Patch;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -58,10 +59,8 @@ public class ApiClient {
 
             HttpResponse<String> r = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if(r.statusCode() == 401 && sessionId != null){
-                sessionId = null;
-                myName = null;
-                myId = 0;
+            if(r.statusCode() == 401){
+                clearSession();
             }
 
             if(r.statusCode()/100 != 2){
@@ -85,6 +84,17 @@ public class ApiClient {
             return "HTTP " + r.statusCode();
         }
 
+        private static String sid() throws ApiException{
+            if(sessionId == null){ throw new ApiException(401, "Session expired - please log in again."); }
+            return sessionId;
+        }
+
+        private static void clearSession(){
+            sessionId = null;
+            myName = null;
+            myId = 0;
+        }
+
     //ApiClient methods
         //account methods (user side)
             public static void login(String username, String password) throws Exception{
@@ -102,61 +112,75 @@ public class ApiClient {
 
             public static void logout(){
                 try {
-                    call("POST", "/api/auth/logout", Map.of("sessionId",sessionId));
+                    call("POST", "/api/auth/logout", Map.of("sessionId",sid()));
                 } catch(Exception ignore){}
 
-                sessionId = null;
-                myName = null;
-                myId = 0;
+                clearSession();
             }
 
             public static void changePassword(String curPass, String newPass) throws Exception{
-                call("POST", "/api/auth/change-password", Map.of("sessionId",sessionId,"currentPassword",curPass,"newPassword",newPass));
+                call("POST", "/api/auth/change-password", Map.of("sessionId",sid(),"currentPassword",curPass,"newPassword",newPass));
             }
 
         //JSON nodes return
             public static JsonNode listChats() throws Exception{
-                return call("GET", "/api/chat?sessionId="+sessionId, null);
+                return call("GET", "/api/chat?sessionId="+sid(), null);
             }
             
             public static JsonNode listUsers() throws Exception{
-                return call("GET", "/api/users?sessionId="+sessionId, null);
+                return call("GET", "/api/users?sessionId="+sid(), null);
             }
         
         //create chats
             public static int createDirectChat(int receiverId) throws Exception{
-                JsonNode r = call("POST", "/api/chat/direct", Map.of("sessionId",sessionId,"otherUserId",receiverId));
+                JsonNode r = call("POST", "/api/chat/direct", Map.of("sessionId",sid(),"otherUserId",receiverId));
                 return r.get("conversationId").asInt();
             }
 
             public static int createGroupChat(String title, List<Integer>id_list) throws Exception{
-                JsonNode r = call("POST", "/api/chat/group", Map.of("sessionId",sessionId,"title",title, "memberIds",id_list));
+                JsonNode r = call("POST", "/api/chat/group", Map.of("sessionId",sid(),"title",title, "memberIds",id_list));
                 return r.get("conversationId").asInt();
             }
         
         //message view
             public static JsonNode messages(int chatId) throws Exception{
-                return call("GET", "/api/chat/"+chatId+"/messages?sessionId="+sessionId+"&limit=50", null);
+                return call("GET", "/api/chat/"+chatId+"/messages?sessionId="+sid()+"&limit=50", null);
             }
 
             public static void sendMessage(int chatId, String msgBody) throws Exception{
-                call("POST", "/api/chat/"+chatId+"/messages", Map.of("sessionId",sessionId,"body",msgBody));
+                call("POST", "/api/chat/"+chatId+"/messages", Map.of("sessionId",sid(),"body",msgBody));
             }
 
             public static void markRead(int chatId){
                 try {
-                    call("POST", "/api/chat/"+chatId+"/read", Map.of("sessionId",sessionId));
+                    call("POST", "/api/chat/"+chatId+"/read", Map.of("sessionId",sid()));
                 } catch (Exception ignore){}
             }
 
         //edit and delete messages
             public static void editMessage(int cid, long mid, String body) throws Exception{
-                call("PATCH", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sessionId,"body",body));
+                call("PATCH", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sid(),"body",body));
             }
             public static void deleteMessage(int cid, long mid) throws Exception{
-                call("DELETE", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sessionId));
+                call("DELETE", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sid()));
             }
 
+        //contacts functions
+            public static JsonNode listContacts() throws Exception{
+                return call("GET", "/api/contacts?sessionId="+sid(), null);
+            }
+            public static void addContact(String username, String nickname) throws Exception{
+                Map<String,Object> body = new HashMap<>();
+                body.put("sessionId", sid());
+                body.put("username", username);
+                if(nickname != null && !nickname.isBlank()){
+                    body.put("nickname", nickname.trim());
+                }
+                call("POST", "/api/contacts", body);
+            }
+            public static void removeContact(int userId) throws Exception{
+                call("DELETE", "/api/contacts/"+userId+"?sessionId"+sid(), null);
+            }
     //main class
         public static void main(String[] args) {
             DevServer.ensureRunning();

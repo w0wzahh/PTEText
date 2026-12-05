@@ -72,6 +72,11 @@ public class MainFrame extends JFrame{
             delMsg.addActionListener(e -> deleteMessage());
             toolbar.add(delMsg);
 
+        //contacts button
+            JButton contactsButton = new JButton("Contacts");
+            contactsButton.addActionListener(e -> new ContactsDialog(this).setVisible(true));
+            toolbar.add(contactsButton);
+
         chatList = new JList<>();
         JScrollPane chatScroll = new JScrollPane(chatList);
         chatScroll.setPreferredSize(new Dimension(220,0));
