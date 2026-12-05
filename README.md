@@ -1,5 +1,7 @@
 # PTEText
 
+Repository: https://github.com/w0wzahh/PTEText
+
 A messaging app built by our team for the class project. Its twist: it stores
 data in three separate MySQL databases instead of one.
 
