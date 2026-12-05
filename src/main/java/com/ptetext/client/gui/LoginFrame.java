@@ -46,11 +46,11 @@ public final class LoginFrame extends JFrame{
         buttons.add(login);
         buttons.add(register);
         panel.add(buttons);
- 
+
         status.setForeground(new Color(180,0,0));
         panel.add(Box.createVerticalStrut(8));
         panel.add(status);
- 
+
         setContentPane(panel);
         pack();
         setLocationRelativeTo(null);
@@ -100,7 +100,7 @@ public final class LoginFrame extends JFrame{
             status.setText("Register failed: "+message(e));
         }
     }
- 
+
     private static String message(Exception e){
         return e instanceof ApiClient.ApiException ? e.getMessage()
                 : e.getMessage() == null ? e.toString() : e.getMessage();

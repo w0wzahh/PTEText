@@ -44,52 +44,42 @@ public class MainFrame extends JFrame{
         JPanel toolbar = new JPanel();
         toolbar.setLayout(new BoxLayout(toolbar, BoxLayout.X_AXIS));
 
-        //new dm button
             JButton newDm = new JButton("New DM");
             newDm.addActionListener(e -> newDirect());
             toolbar.add(newDm);
-        
-        //new group button
+
             JButton newGroup = new JButton("New Group");
             newGroup.addActionListener(e -> newGroup());
             toolbar.add(newGroup);
 
-        //change password button
             JButton changePass = new JButton("Change password");
             changePass.addActionListener(e -> changePassword());
             toolbar.add(changePass);
 
-        //refresh button
             JButton refresh = new JButton("Refresh");
             refresh.addActionListener(e -> refreshAll());
             toolbar.add(refresh);
 
-        //edit button
             JButton editMsg = new JButton("Edit msg");
             editMsg.addActionListener(e -> editMessage());
             toolbar.add(editMsg);
 
-        //delete button
             JButton delMsg = new JButton("Delete msg");
             delMsg.addActionListener(e -> deleteMessage());
             toolbar.add(delMsg);
 
-        //contacts button
             JButton contactsButton = new JButton("Contacts");
             contactsButton.addActionListener(e -> new ContactsDialog(this).setVisible(true));
             toolbar.add(contactsButton);
 
-        //attach button
             JButton attach = new JButton("Attach");
             attach.addActionListener(e -> attachFile());
             toolbar.add(attach);
 
-        //download button
             JButton download = new JButton("Download");
             download.addActionListener(e -> downloadFile());
             toolbar.add(download);
 
-        //logout button - pinned to the right end
             toolbar.add(Box.createHorizontalGlue());
             JButton logoutBtn = new JButton("Logout");
             logoutBtn.addActionListener(e -> logout());
@@ -103,7 +93,7 @@ public class MainFrame extends JFrame{
         messages.setEditable(false);
         messages.setFont(new Font("Monospaced", Font.PLAIN, 13));
         JScrollPane msgScroll = new JScrollPane(messages);
-        
+
         JPanel inputPanel = new JPanel(new BorderLayout());
         input = new JTextField();
         JButton send = new JButton("Send");
@@ -114,12 +104,12 @@ public class MainFrame extends JFrame{
         JPanel center = new JPanel(new BorderLayout());
         center.add(msgScroll, BorderLayout.CENTER);
         center.add(inputPanel, BorderLayout.SOUTH);
- 
+
         JPanel root = new JPanel(new BorderLayout());
         root.add(toolbar, BorderLayout.NORTH);
         root.add(chatScroll, BorderLayout.WEST);
         root.add(center, BorderLayout.CENTER);
- 
+
         setContentPane(root);
 
         wireEvents();
@@ -135,11 +125,11 @@ public class MainFrame extends JFrame{
                 ChatItem c = chats.get(idx);
                 if(c.id == currentChat){ return; }
                 currentChat = c.id;
-                loadMessages(currentChat);    
+                loadMessages(currentChat);
                 ApiClient.markRead(currentChat);
             }
         );
- 
+
         input.addActionListener(e -> send());
     }
 
@@ -219,7 +209,6 @@ public class MainFrame extends JFrame{
         }
     }
 
-    //sending logic
     private void send(){
         String text = input.getText().trim();
         if(text.isEmpty() || currentChat == 0){ return; }
@@ -240,7 +229,6 @@ public class MainFrame extends JFrame{
 
     record ChatItem(int id, String label, boolean group, int unread){}
 
-    //toolbar buttons
     private void newDirect(){
         try{
             List<JsonNode>users = new ArrayList<>();
@@ -254,7 +242,6 @@ public class MainFrame extends JFrame{
                 return;
             }
 
-            //picker
             String[] names = new String[users.size()];
             for(int i = 0; i < users.size(); i++){
                 JsonNode u = users.get(i);
@@ -406,10 +393,9 @@ public class MainFrame extends JFrame{
     JOptionPane.showMessageDialog(this, t, "PTEText", JOptionPane.WARNING_MESSAGE);
     }
 
-    //edit-delete
     private void editMessage(){
         if(currentChat == 0){
-            warn("Select a chat first."); 
+            warn("Select a chat first.");
             return;
         }
         String idStr = JOptionPane.showInputDialog(this, "Message ID to edit: ");
@@ -438,7 +424,7 @@ public class MainFrame extends JFrame{
             return;
         }
         int sure = JOptionPane.showConfirmDialog(this, "Delete message "+idStr.trim()+"?",
-                                                "Confirm", JOptionPane.YES_NO_OPTION, 
+                                                "Confirm", JOptionPane.YES_NO_OPTION,
                                                 JOptionPane.WARNING_MESSAGE);
         if (sure != JOptionPane.YES_OPTION) {
             return;
@@ -451,7 +437,6 @@ public class MainFrame extends JFrame{
         }
     }
 
-    //attachments
     private void attachFile(){
         if(currentChat == 0){
             warn("Select a chat first.");

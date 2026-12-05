@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-//import javax.sound.midi.Patch;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -24,27 +23,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 public class ApiClient {
-    //Data fields for the API
+
         static final String BASE = "http://localhost:8080";
         static final HttpClient HTTP = HttpClient.newHttpClient();
         static final ObjectMapper MAPPER = new ObjectMapper();
         private static String sessionId, myName;
         private static int myId;
 
-    //getters
         public static boolean isLoggedIn(){ return sessionId != null; }
         public static String myName(){ return myName; }
         public static int myId(){ return myId; }
 
-    //HTTP connections
         public static final class ApiException extends Exception {
             private final int status;
-    
+
             ApiException(int status, String message) {
             super(message);
             this.status = status;
             }
-    
+
             public int status() { return status; }
         }
 
@@ -81,11 +78,11 @@ public class ApiClient {
         private static String errorText(HttpResponse<String> r){
             return errorText(r.statusCode(), r.body());
         }
-        
+
         private static String errorText(int status, String body){
             try {
                 String msg = MAPPER.readTree(body).path("error").asText();
-                
+
                 if(!msg.isEmpty()){
                     return msg;
                 }
@@ -112,17 +109,14 @@ public class ApiClient {
             }
             return r;
         }
-        
+
         private static byte[] sendRaw(HttpRequest request) throws Exception{
             return sendRawResponse(request).body();
         }
 
-    //ApiClient methods
-        //account methods (user side)
             public static void login(String username, String password) throws Exception{
                 JsonNode root = call("POST", "/api/auth/login", Map.of("username",username,"password",password));
-                
-                //set data
+
                 JsonNode token = root.get("sessionId");
                 if(token == null || token.asText().isBlank()){
                     throw new ApiException(500, "Unexpected login response from server.");
@@ -148,16 +142,14 @@ public class ApiClient {
                 call("POST", "/api/auth/change-password", Map.of("sessionId",sid(),"currentPassword",curPass,"newPassword",newPass));
             }
 
-        //JSON nodes return
             public static JsonNode listChats() throws Exception{
                 return call("GET", "/api/chat?sessionId="+sid(), null);
             }
-            
+
             public static JsonNode listUsers() throws Exception{
                 return call("GET", "/api/users?sessionId="+sid(), null);
             }
-        
-        //create chats
+
             public static int createDirectChat(int receiverId) throws Exception{
                 JsonNode r = call("POST", "/api/chat/direct", Map.of("sessionId",sid(),"otherUserId",receiverId));
                 return r.path("conversationId").asInt();
@@ -167,8 +159,7 @@ public class ApiClient {
                 JsonNode r = call("POST", "/api/chat/group", Map.of("sessionId",sid(),"title",title, "memberIds",id_list));
                 return r.path("conversationId").asInt();
             }
-        
-        //message view
+
             public static JsonNode messages(int chatId) throws Exception{
                 return call("GET", "/api/chat/"+chatId+"/messages?sessionId="+sid()+"&limit=50", null);
             }
@@ -183,7 +174,6 @@ public class ApiClient {
                 } catch (Exception ignore){}
             }
 
-        //edit and delete messages
             public static void editMessage(int cid, long mid, String body) throws Exception{
                 call("PATCH", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sid(),"body",body));
             }
@@ -191,7 +181,6 @@ public class ApiClient {
                 call("DELETE", "/api/chat/"+cid+"/messages/"+mid, Map.of("sessionId",sid()));
             }
 
-        //contacts functions
             public static JsonNode listContacts() throws Exception{
                 return call("GET", "/api/contacts?sessionId="+sid(), null);
             }
@@ -208,10 +197,8 @@ public class ApiClient {
                 call("DELETE", "/api/contacts/"+userId+"?sessionId="+sid(), null);
             }
 
-        //attachment methods
             public enum FileSearch{ messageId, attachmentId, fileName }
 
-            //uploader
             public static long uploadFile(int cid, File file) throws Exception{
                 String boundary = "----ptetext" + System.nanoTime();
                 String name = file.getName().replaceAll("[\"\\r\\n]", "");
@@ -233,7 +220,6 @@ public class ApiClient {
                 return MAPPER.readTree(sendRaw(request)).get("messageId").asLong();
             }
 
-            //downloader
             public static DownloadedFile downloadFile(int cid, FileSearch by, String input) throws Exception{
                 String json = MAPPER.writeValueAsString(Map.of("searchType", by.name(), "input", input, "sessionId", sid()));
                 HttpRequest request = HttpRequest.newBuilder()
@@ -257,25 +243,21 @@ public class ApiClient {
 
             public record DownloadedFile(byte[] data, String fileName) {}
 
-            //deletion. uses attachment ID. need to implement seperately.
-            //for now, delete message should work the same with chatId
             public static void deleteFile(long attachmentId) throws Exception{
                 call("DELETE", "/api/attachment/fileDeletion/" + attachmentId + "?sessionId=" + sid(), null);
             }
-    //main class
+
         public static void main(String[] args) {
             DevServer.ensureRunning();
-
 
             SwingUtilities.invokeLater(() -> {
                 try {
                     UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
                 } catch (Exception ignored) {}
-        
+
                     new LoginFrame().setVisible(true);
                 }
             );
         }
-
 
 }

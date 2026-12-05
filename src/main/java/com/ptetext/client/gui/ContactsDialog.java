@@ -17,24 +17,20 @@ import com.fasterxml.jackson.databind.JsonNode;
 public class ContactsDialog extends JDialog{
     DefaultListModel<Contact> model = new DefaultListModel<>();
     JList<Contact> list = new JList<>(model);
-    
+
     public ContactsDialog(JFrame owner){
         super(owner, "Contacts", true);
 
-        //add contact
         JButton addButton = new JButton("Add");
         addButton.addActionListener(e -> addContact());
 
-        //delete contact
         JButton removeButton = new JButton("Remove");
         removeButton.setEnabled(false);
         removeButton.addActionListener(e -> removeContact());
 
-        //close button
         JButton closeButton = new JButton("Close");
         closeButton.addActionListener(e -> dispose());
 
-        //contact list
         list.addListSelectionListener(e -> removeButton.setEnabled(!list.isSelectionEmpty()));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -89,7 +85,7 @@ public class ContactsDialog extends JDialog{
     }
 
     private void errorHandler(Exception e) {
-        JOptionPane.showMessageDialog(this, message(e), "Error", 
+        JOptionPane.showMessageDialog(this, message(e), "Error",
                                     JOptionPane.ERROR_MESSAGE);
     }
 
