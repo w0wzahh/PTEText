@@ -1,10 +1,15 @@
 package com.ptetext.client.gui;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -20,6 +25,7 @@ import javax.swing.Timer;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.awt.*;
+import java.nio.file.Files;
 
 public class MainFrame extends JFrame{
     List<ChatItem> chats = new ArrayList<>();
@@ -35,7 +41,8 @@ public class MainFrame extends JFrame{
         setSize(900, 600);
         setLocationRelativeTo(null);
 
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel toolbar = new JPanel();
+        toolbar.setLayout(new BoxLayout(toolbar, BoxLayout.X_AXIS));
 
         //new dm button
             JButton newDm = new JButton("New DM");
@@ -57,11 +64,6 @@ public class MainFrame extends JFrame{
             refresh.addActionListener(e -> refreshAll());
             toolbar.add(refresh);
 
-        //logout button
-            JButton logoutBtn = new JButton("Logout");
-            logoutBtn.addActionListener(e -> logout());
-            toolbar.add(logoutBtn);
-
         //edit button
             JButton editMsg = new JButton("Edit msg");
             editMsg.addActionListener(e -> editMessage());
@@ -76,6 +78,22 @@ public class MainFrame extends JFrame{
             JButton contactsButton = new JButton("Contacts");
             contactsButton.addActionListener(e -> new ContactsDialog(this).setVisible(true));
             toolbar.add(contactsButton);
+
+        //attach button
+            JButton attach = new JButton("Attach");
+            attach.addActionListener(e -> attachFile());
+            toolbar.add(attach);
+
+        //download button
+            JButton download = new JButton("Download");
+            download.addActionListener(e -> downloadFile());
+            toolbar.add(download);
+
+        //logout button - pinned to the right end
+            toolbar.add(Box.createHorizontalGlue());
+            JButton logoutBtn = new JButton("Logout");
+            logoutBtn.addActionListener(e -> logout());
+            toolbar.add(logoutBtn);
 
         chatList = new JList<>();
         JScrollPane chatScroll = new JScrollPane(chatList);
@@ -429,6 +447,49 @@ public class MainFrame extends JFrame{
             ApiClient.deleteMessage(currentChat, Long.parseLong(idStr.trim()));
             loadMessages(currentChat);
         } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    //attachments
+    private void attachFile(){
+        if(currentChat == 0){
+            warn("Select a chat first.");
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        if(chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION){ return; }
+        try{
+            ApiClient.uploadFile(currentChat, chooser.getSelectedFile());
+            loadMessages(currentChat);
+            refreshChats();
+        }catch(Exception e){
+            JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void downloadFile(){
+        if(currentChat == 0){
+            warn("Select a chat first.");
+            return;
+        }
+        JComboBox<ApiClient.FileSearch> by = new JComboBox<>(ApiClient.FileSearch.values());
+        JTextField value = new JTextField(20);
+        JPanel form = new JPanel(new GridLayout(0, 1));
+        form.add(by);
+        form.add(value);
+        int result = JOptionPane.showConfirmDialog(this, form, "Find file by",
+                                                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if(result != JOptionPane.OK_OPTION || value.getText().isBlank()){ return; }
+
+        try{
+            ApiClient.DownloadedFile dl = ApiClient.downloadFile(currentChat, by.getItemAt(by.getSelectedIndex()), value.getText().trim());
+            JFileChooser chooser = new JFileChooser();
+            chooser.setSelectedFile(new File(dl.fileName()));
+            if(chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION){ return; }
+            Files.write(chooser.getSelectedFile().toPath(), dl.data());
+            JOptionPane.showMessageDialog(this, "Saved " + dl.data().length + " bytes.", "PTEText", JOptionPane.INFORMATION_MESSAGE);
+        }catch(Exception e){
             JOptionPane.showMessageDialog(this, message(e), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }

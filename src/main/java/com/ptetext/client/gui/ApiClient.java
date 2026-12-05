@@ -18,6 +18,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ptetext.client.DevServer;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 public class ApiClient {
     //Data fields for the API
         static final String BASE = "http://localhost:8080";
@@ -72,16 +77,20 @@ public class ApiClient {
             }
             return MAPPER.readTree(r.body());
         }
-        
+
         private static String errorText(HttpResponse<String> r){
+            return errorText(r.statusCode(), r.body());
+        }
+        
+        private static String errorText(int status, String body){
             try {
-                String msg = MAPPER.readTree(r.body()).path("error").asText();
+                String msg = MAPPER.readTree(body).path("error").asText();
                 
                 if(!msg.isEmpty()){
                     return msg;
                 }
             } catch (Exception ignored){}
-            return "HTTP " + r.statusCode();
+            return "HTTP " + status;
         }
 
         private static String sid() throws ApiException{
@@ -93,6 +102,19 @@ public class ApiClient {
             sessionId = null;
             myName = null;
             myId = 0;
+        }
+
+        private static HttpResponse<byte[]> sendRawResponse(HttpRequest request) throws Exception{
+            HttpResponse<byte[]> r = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            if(r.statusCode() == 401){ clearSession(); }
+            if(r.statusCode()/100 != 2){
+                throw new ApiException(r.statusCode(), errorText(r.statusCode(), new String(r.body(), StandardCharsets.UTF_8)));
+            }
+            return r;
+        }
+        
+        private static byte[] sendRaw(HttpRequest request) throws Exception{
+            return sendRawResponse(request).body();
         }
 
     //ApiClient methods
@@ -184,6 +206,61 @@ public class ApiClient {
             }
             public static void removeContact(int userId) throws Exception{
                 call("DELETE", "/api/contacts/"+userId+"?sessionId="+sid(), null);
+            }
+
+        //attachment methods
+            public enum FileSearch{ messageId, attachmentId, fileName }
+
+            //uploader
+            public static long uploadFile(int cid, File file) throws Exception{
+                String boundary = "----ptetext" + System.nanoTime();
+                String name = file.getName().replaceAll("[\"\\r\\n]", "");
+                ByteArrayOutputStream body = new ByteArrayOutputStream();
+                body.write(("--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"sessionId\"\r\n\r\n" + sid() + "\r\n"
+                    + "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"" + name + "\"\r\n"
+                    + "Content-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                body.write(Files.readAllBytes(file.toPath()));
+                body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+                HttpRequest request = HttpRequest.newBuilder()
+                                                .uri(URI.create(BASE + "/api/attachment/fileUpload/" + cid))
+                                                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                                                .timeout(Duration.ofSeconds(30))
+                                                .POST(BodyPublishers.ofByteArray(body.toByteArray()))
+                                                .build();
+                return MAPPER.readTree(sendRaw(request)).get("messageId").asLong();
+            }
+
+            //downloader
+            public static DownloadedFile downloadFile(int cid, FileSearch by, String input) throws Exception{
+                String json = MAPPER.writeValueAsString(Map.of("searchType", by.name(), "input", input, "sessionId", sid()));
+                HttpRequest request = HttpRequest.newBuilder()
+                                                .uri(URI.create(BASE + "/api/attachment/filedownload/" + cid))
+                                                .header("Content-Type", "application/json")
+                                                .timeout(Duration.ofSeconds(30))
+                                                .POST(BodyPublishers.ofString(json))
+                                                .build();
+                HttpResponse<byte[]> r = sendRawResponse(request);
+                String cd = r.headers().firstValue("Content-Disposition").orElse("");
+                String name = "";
+                java.util.regex.Matcher star = java.util.regex.Pattern
+                    .compile("filename\\*=UTF-8''([^;]+)").matcher(cd);
+                java.util.regex.Matcher plain = java.util.regex.Pattern
+                    .compile("filename=\"?([^\";]+)\"?").matcher(cd);
+                if(star.find()){ name = java.net.URLDecoder.decode(star.group(1), StandardCharsets.UTF_8); }
+                else if(plain.find()){ name = plain.group(1); }
+                if(name.isBlank()){ name = "download"; }
+                return new DownloadedFile(r.body(), name);
+            }
+
+            public record DownloadedFile(byte[] data, String fileName) {}
+
+            //deletion. uses attachment ID. need to implement seperately.
+            //for now, delete message should work the same with chatId
+            public static void deleteFile(long attachmentId) throws Exception{
+                call("DELETE", "/api/attachment/fileDeletion/" + attachmentId + "?sessionId=" + sid(), null);
             }
     //main class
         public static void main(String[] args) {
