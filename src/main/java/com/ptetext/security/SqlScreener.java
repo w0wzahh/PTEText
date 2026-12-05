@@ -71,7 +71,17 @@ public final class SqlScreener {
             "If it's any consolation, that was syntactically valid SQL. In a database you'll never touch.",
             "Ah yes, the ancient art of typing SQL into a textbox. The elders speak of it fondly.",
             "Error 418: I'm a teapot, and even I know that payload was weak.",
-            "Keep going, the activity log has room for your whole portfolio."
+            "Keep going, the activity log has room for your whole portfolio.",
+            "The audacity is genuinely impressive. The skill, less so.",
+            "You know what, yes. The password is 'password'. It's not, but you've earned a participation trophy.",
+            "My grandmother types SQL faster than that, and she's been dead for years.",
+            "Congratulations, you are now the star of tomorrow's demo. The class thanks you for the content.",
+            "That payload is older than most of the team that built this.",
+            "Somewhere out there is a CVE with your name on it. This is not that day.",
+            "You've been outsmarted by a group project with a deadline. Sit with that.",
+            "Interesting technique: typing crimes into the box and hoping. Bold strategy.",
+            "The stored procedure you're fighting has been reviewed by four students and a tired TA. It remains undefeated.",
+            "Have you considered a career in literally anything else? We believe in you."
     );
 
     private SqlScreener() {

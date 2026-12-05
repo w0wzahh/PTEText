@@ -60,6 +60,25 @@ public class HoneypotController {
                 + "There's no door. There never was.");
     }
 
+    // spring actuator probes - extremely common scanner target, and we don't even ship actuator
+    @RequestMapping({"/actuator", "/actuator/**", "/server-status", "/server-info"})
+    public ResponseEntity<Map<String, String>> actuator(HttpServletRequest req) {
+        return trip(req, "Actuator isn't even in the pom. You ran the scan anyway. Lazy.");
+    }
+
+    // backup and data-dump hunters
+    @RequestMapping({"/api/backup", "/backup", "/backup.sql", "/db.sql", "/ptetext.sql",
+            "/api/dump", "/api/users/all-passwords"})
+    public ResponseEntity<Map<String, String>> backupHunters(HttpServletRequest req) {
+        return trip(req, "The database backup is in the same place as your chances of getting it: nowhere.");
+    }
+
+    // people hoping for a console or eval - the jackpot fantasy
+    @RequestMapping({"/api/console", "/console", "/api/eval", "/eval", "/api/exec", "/cgi-bin/**"})
+    public ResponseEntity<Map<String, String>> consoleDreamers(HttpServletRequest req) {
+        return trip(req, "A remote console? Sure. Type your commands directly into the void. It executes nothing but judges everything.");
+    }
+
     private ResponseEntity<Map<String, String>> trip(HttpServletRequest req, String heckle) {
         String path = req.getRequestURI();
         audit.log(null, "HONEYPOT_TRIPPED", path + " via " + req.getMethod());
