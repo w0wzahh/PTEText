@@ -73,10 +73,15 @@ PTEText/
 │   │   ├── chat/     conversations, participants,     -> ptetext_chat
 │   │   │             messages
 │   │   └── system/   activity_log, attachments        -> ptetext_system
-│   ├── repository/               Spring Data JPA interfaces
+│   ├── repository/               Spring Data JPA interfaces, split by database
 │   ├── service/                  business logic (@Service)
+│   ├── aspect/                   @RequiresSession + the aspect that enforces it
+│   ├── security/                 injection screener, honeypot traps, scanner tarpit
+│   ├── client/                   the Swing client + DevServer auto-boot
+│   │   └── gui/                  ApiClient, LoginFrame, MainFrame, ContactsDialog
 │   ├── exception/                @RestControllerAdvice -> clean JSON errors
 │   └── util/                     password hashing, login throttle
+├── config/       db.example.properties (copy to db.properties, add your password)
 └── pom.xml       Maven config
 ```
 
