@@ -58,7 +58,20 @@ public final class SqlScreener {
             "0/10. Even the seed data is disappointed in you.",
             "sqlmap won't save you either, save yourself the runtime.",
             "The tables remain undropped. The shame is eternal.",
-            "You: ' OR 1=1 --. Me: a prepared statement. This was never going to work."
+            "You: ' OR 1=1 --. Me: a prepared statement. This was never going to work.",
+            "Somewhere, a security lecturer just felt a disturbance.",
+            "This is a class project. The only thing you're exfiltrating is my dignity.",
+            "Even if that worked, the grand prize is a chat history that says 'test' forty times.",
+            "Your payload has been forwarded to the course instructor for grading. It fails.",
+            "Parameterized queries were invented before you were born. Welcome to the party.",
+            "I asked the prepared statement about your input. It prepared a statement: 'no'.",
+            "You have a better chance of guessing the Wi-Fi password of the building.",
+            "Attempt logged. I hope it was your best one, because it's the one people will read.",
+            "The database is behind three stored procedures and a transaction manager. You brought a quote character.",
+            "If it's any consolation, that was syntactically valid SQL. In a database you'll never touch.",
+            "Ah yes, the ancient art of typing SQL into a textbox. The elders speak of it fondly.",
+            "Error 418: I'm a teapot, and even I know that payload was weak.",
+            "Keep going, the activity log has room for your whole portfolio."
     );
 
     private SqlScreener() {

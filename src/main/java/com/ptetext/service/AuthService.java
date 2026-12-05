@@ -54,6 +54,12 @@ public class AuthService {
     public Optional<SessionEntity> login(String username, String password) {
         screenForInjection(username, password);
         String name = username == null ? "" : username.trim();
+        if (isBaitUsername(name) && users.findByUsername(name).isEmpty()) {
+            audit.log(null, "HONEYPOT_CREDENTIAL_GUESS", "Bait username @" + name);
+            throw new IllegalArgumentException(
+                    "There is no '" + name + "' account. But points for tradition - "
+                    + "that's the first username everyone tries.");
+        }
         if (throttle.isLocked(name)) {
             audit.log(null, "LOGIN_LOCKED", "Locked-out login attempt for @" + name);
             throw new IllegalStateException(
@@ -109,6 +115,13 @@ public class AuthService {
             sessions.save(s);
             audit.log(s.getUserId(), "LOGOUT", "Session ended");
         });
+    }
+
+    private boolean isBaitUsername(String name) {
+        return switch (name.toLowerCase()) {
+            case "admin", "root", "administrator", "sysadmin", "superuser" -> true;
+            default -> false;
+        };
     }
 
     private void screenForInjection(String... inputs) {
