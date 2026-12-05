@@ -2,6 +2,7 @@ package com.ptetext.service;
 
 import com.ptetext.entity.users.SessionEntity;
 import com.ptetext.entity.users.UserEntity;
+import com.ptetext.security.SqlScreener;
 import com.ptetext.repository.users.SessionRepository;
 import com.ptetext.repository.users.UserRepository;
 import com.ptetext.util.PasswordHasher;
@@ -32,6 +33,7 @@ public class AuthService {
 
     @Transactional
     public UserEntity register(String username, String password, String displayName) {
+        screenForInjection(username, password, displayName);
         username = username == null ? null : username.trim();
         requireValidUsername(username);
         requireValidPassword(password);
@@ -50,6 +52,7 @@ public class AuthService {
 
     @Transactional
     public Optional<SessionEntity> login(String username, String password) {
+        screenForInjection(username, password);
         String name = username == null ? "" : username.trim();
         if (throttle.isLocked(name)) {
             audit.log(null, "LOGIN_LOCKED", "Locked-out login attempt for @" + name);
@@ -106,6 +109,16 @@ public class AuthService {
             sessions.save(s);
             audit.log(s.getUserId(), "LOGOUT", "Session ended");
         });
+    }
+
+    private void screenForInjection(String... inputs) {
+        for (String input : inputs) {
+            if (SqlScreener.isSuspicious(input)) {
+                String trimmed = input.length() > 200 ? input.substring(0, 200) : input;
+                audit.log(null, "SQLI_ATTEMPT", trimmed);
+                throw new IllegalArgumentException(SqlScreener.pickClapback());
+            }
+        }
     }
 
     private void requireValidUsername(String username) {
