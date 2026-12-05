@@ -30,6 +30,10 @@ The list is per owner. Alice having Bob as a contact doesn't mean Bob
 has Alice. If a contact gets deleted from the users table they're just
 skipped in the list rather than crashing it.
 
+Contacts gate new direct chats: you can only start a DM with someone in
+your contacts. Existing chats keep working regardless - removing someone
+doesn't erase your history with them, it just stops new ones.
+
 ## Tests
 
 `ContactServiceTest` — 9 tests: blank username rejected, unknown user

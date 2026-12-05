@@ -94,7 +94,7 @@ Six people, one slice each. The recipe for building your slice is in
 | Contacts | **panahikamil2-png** | `ContactRepository` queries, `ContactService`, `ContactController` | **done** — `/api/contacts`; see [docs/13](docs/13-contacts.md) |
 | Activity log | **leylamova1404-bit** | `ActivityLogRepository` + `LogController` | **done** — `/api/logs`; see [docs/14](docs/14-activity-log.md) |
 | Attachments | **Doomsdaysfall** | `AttachmentRepository` + `AttachmentService` + `AttachmentController` | **done** — `/api/attachment`; see [docs/12](docs/12-attachments.md) |
-| Web client / UI | **KuroNeko951** | HTML/JS page in `src/main/resources/static/` calling the API | #15 |
+| Client / UI | **KuroNeko951** | Swing client in `client/gui/` (run via `scripts/run-client.bat`) | **done** — see [docs/16](docs/16-console-client.md) |
 
 
 ## Documentation
@@ -116,3 +116,4 @@ Six people, one slice each. The recipe for building your slice is in
 | [docs/13-contacts.md](docs/13-contacts.md) | section 3: the contacts list, nickname upsert |
 | [docs/14-activity-log.md](docs/14-activity-log.md) | section 5: audit trail, writing and reading |
 | [docs/15-session-auth-aspect.md](docs/15-session-auth-aspect.md) | the AOP aspect: @RequiresSession, how and why |
+| [docs/16-console-client.md](docs/16-console-client.md) | section 6: the Swing client - running it, features, known limits |

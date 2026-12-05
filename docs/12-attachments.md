@@ -32,6 +32,10 @@ projects get wrong, so it's worth mentioning.
 - Only the person who uploaded a file can delete it. Deleting removes
   the database row always and the file on disk best-effort, so a missing
   file never blocks the delete.
+- Attachment messages are immutable: you can't edit or delete them from
+  the chat side. Editing would orphan the file reference, and deleting
+  the message would strand the file on disk, so both are rejected. The
+  way to remove an attachment is the attachment delete endpoint.
 
 ## Endpoints
 
