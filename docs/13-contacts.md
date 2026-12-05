@@ -1,84 +1,46 @@
 # Contacts
 
-This is section 3 — your personal contacts list: add people by
-username, give them nicknames, remove them. Owned by **@panahikamil2-png**.
+Section 3, owned by Kamil. A per-user contact list with optional
+nicknames. Swagger tag: **Contacts**, under `/api/contacts`.
 
-Swagger tag: **Contacts**. Everything under `/api/contacts`.
+This one has some history. Kamil built it on a branch that drifted too
+far behind main to merge, so it got re-implemented on top of the current
+codebase following his design. His original work is still in the git
+history.
 
-## Where the code lives
+## Endpoints
 
-`ContactController` is three endpoints and nothing else — session
-checks come from the `@RequiresSession` aspect, so the controller just
-reads `SessionContext.userId()` and hands off to `ContactService`. The
-service uses `ContactRepository` and `UserRepository` (both in the
-users database).
+- `GET /api/contacts?sessionId=` — your contacts, each with userId,
+  username, displayName, nickname and favorite.
+- `POST /api/contacts` — body `{"sessionId","username","nickname"}`.
+  Nickname is optional. Returns 201.
+- `DELETE /api/contacts/{userId}?sessionId=` — removes them, 204.
 
-The `contacts` table has a composite primary key `(owner_id,
-contact_id)` — no surrogate id — which is what makes the upsert
-behavior below natural. There's also a `favorite` flag in the entity
-and the DTO; there's no endpoint to toggle it yet, it's schema support
-for a client feature.
+## Behavior worth knowing
 
-## What each endpoint does
+Adding someone who is already in your list doesn't error out. It
+updates the nickname instead. The composite key (owner + contact) in
+the database makes duplicates impossible anyway, so an upsert was the
+sensible choice over a confusing error.
 
-### List — `GET /api/contacts?sessionId=`
+You can't add yourself, and adding a username that doesn't exist gives
+a 400 saying so. Adding writes a `CONTACT_ADDED` audit row.
 
-Your contacts, each as `{userId, username, displayName, nickname,
-favorite}`. Nicknames are yours — only you see them. If a contact's
-account was deleted they're silently skipped rather than showing up as
-a broken row.
-
-### Add — `POST /api/contacts`
-
-Body: `{"sessionId","username","nickname"}` (nickname optional).
-
-Adds by **username**, not user id — you type a person's name, not a
-number you couldn't know. Returns **201** with the contact.
-
-The upsert: if they're already in your list, re-adding **updates the
-nickname** instead of erroring or duplicating. This is deliberate —
-"add" and "rename" being the same operation means the UI doesn't need
-a separate edit flow. Logs `CONTACT_ADDED`.
-
-Validation: blank username → 400, unknown username → 400 ("No user
-named X."), adding yourself → 400 ("You cannot add yourself.").
-
-### Remove — `DELETE /api/contacts/{contactUserId}?sessionId=`
-
-**204** if they were in your list. If they weren't, 400 ("That user is
-not in your contacts.") — deleting something that doesn't exist is a
-mistake worth surfacing, not silently succeeding.
-
-## Design notes
-
-Adding contacts does not require the other person's consent — it's a
-one-way list, like a phone book. Being in someone's contacts doesn't
-put you in theirs.
-
-The composite key means `(alice, bob)` can exist once at the database
-level, so a race or a double-click can't create duplicates even if the
-service logic missed it.
-
-## Errors you'll see
-
-401 bad session (aspect). 400 blank/unknown username, adding yourself,
-removing a non-contact. Always `{"error":"…"}`.
+The list is per owner. Alice having Bob as a contact doesn't mean Bob
+has Alice. If a contact gets deleted from the users table they're just
+skipped in the list rather than crashing it.
 
 ## Tests
 
 `ContactServiceTest` — 9 tests: blank username rejected, unknown user
-rejected, self-add rejected, a new contact is saved and audited,
-re-adding updates the nickname (the upsert), list joins the user
-details, deleted users are skipped in the list, remove deletes an
-existing contact, remove rejects a missing one.
+rejected, adding yourself rejected, a normal add saves and writes the
+audit row, re-adding updates the nickname, the list joins the user
+details correctly, deleted users get skipped, remove works. All Mockito.
 
-## How to try it
+## Trying it
 
-1. Log in as `alice`. `GET /api/contacts` — the seed gives you bob,
-   carol, erin.
-2. `POST` `{"sessionId":"…","username":"bob","nickname":"bobby"}` → 201.
-3. Re-add with `"nickname":"bobster"` — same contact, updated nickname,
-   still one row.
-4. `POST` with `"username":"alice"` → 400.
-5. `DELETE /api/contacts/5?sessionId=…` (erin) → 204. Repeat it → 400,
-   she's not in your contacts anymore.
+1. `POST /api/contacts` with `{"sessionId":"...","username":"bob","nickname":"Bobby"}` → 201.
+2. Same call again with a different nickname → still 201, nickname updated.
+3. `GET /api/contacts` → Bob shows up as "Bobby".
+4. In the Swing client there's a Contacts button on the toolbar that
+   does all of this in a dialog.

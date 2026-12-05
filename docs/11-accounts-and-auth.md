@@ -1,146 +1,96 @@
 # Accounts & auth
 
-This is section 2 — registering, logging in, sessions, changing your
-password, and the user directory. Owned by **@w0wzahh**. It's also the
-reference implementation every other slice was told to copy, so if
-something here looks familiar, that's why.
+Section 2. Registering, logging in, sessions, password changes and the
+user directory. Owned by @w0wzahh. This was the first slice that got
+built, and the other sections copy its shape, so most of what you see
+here shows up again in the other docs.
 
-Swagger tag: **Auth** (+ **Users** for the directory). Everything below
-is under `/api/auth` except where noted.
+Swagger tags: **Auth** and **Users**. Everything is under `/api/auth`
+except the directory, which is `/api/users`.
 
-## Where the code lives
+## Structure
 
-`AuthController` is thin — it passes the request to `AuthService` and
-shapes the response. `AuthService` is where the rules are. It talks to
-`UserRepository` and `SessionRepository` (both in the users database),
-plus `AuditLogger` for the paper trail.
+`AuthController` is thin. It takes the request, calls `AuthService`,
+returns the result. `AuthService` has all the rules and talks to
+`UserRepository` and `SessionRepository` (both on the users database)
+plus `AuditLogger`. Hashing lives in `util/PasswordHasher.java` and
+brute-force protection in `service/LoginThrottle.java`.
 
-Two helpers sit next to it:
+`register`, `login` and `GET /session/{token}` are public, for obvious
+reasons. `logout` and `change-password` have `@RequiresSession` so the
+aspect checks the token first (see docs/15).
 
-- `util/PasswordHasher.java` — hashing and verification
-- `service/LoginThrottle.java` — brute-force protection
+## Endpoints
 
-## What's public and what isn't
+**Register** — `POST /register` with `{"username","password","displayName"}`.
+Username must be non-blank and unique, password at least 8 characters.
+The insert goes through the `sp_register_user` stored procedure instead
+of a plain JPA save because the assignment requires procedure usage.
+Returns 201, writes a `REGISTER` audit row.
 
-`register`, `login` and `GET /session/{token}` are open — you obviously
-can't require a session to log in. `logout` and `change-password` carry
-`@RequiresSession`, so the aspect checks the token before the method
-even runs (see [docs/15](15-session-auth-aspect.md)).
+**Login** — `POST /login` with `{"username","password"}`. Returns
+`{"sessionId","user":{...}}`. The token is a UUID valid for 12 hours,
+created through `sp_open_session`. Wrong password and unknown username
+both return the same 401 so you can't probe which usernames exist.
+Failed logins write `LOGIN_FAILED` rows, successful ones write `LOGIN`.
+Each login also runs `sp_cleanup_expired_sessions` first so dead rows
+don't pile up.
 
-## What each endpoint does
+**Throttle** — `LoginThrottle` counts failures per username. 5 failures
+in 60 seconds locks the account for 30 seconds, and while it's locked
+even the right password is rejected. Keys are case-insensitive, a
+successful login resets the counter, and failures outside the window
+don't count. Locked attempts write `LOGIN_LOCKED`.
 
-### Register — `POST /register`
+**Logout** — `POST /logout` with `{"sessionId"}`. Sets `is_valid` to 0.
+The token is dead from that point on.
 
-Body: `{"username","password","displayName"}`.
+**Change password** — `POST /change-password` with
+`{"sessionId","currentPassword","newPassword"}`. Requires the correct
+current password. Stores the new hash as BCrypt, writes
+`PASSWORD_CHANGED`, and invalidates your *other* sessions. The session
+you're using stays valid. (It didn't originally — that was a bug we
+fixed the day before the deadline.)
 
-Username has to be non-blank and unique, password at least 8 characters.
-The insert goes through the `sp_register_user` stored procedure, not a
-plain JPA save — one of the assignment's required procedure calls.
-Returns **201** with the new user. Logs `REGISTER`.
+**Check a token** — `GET /session/{token}` returns the user id if valid,
+401 if not. Public so a client can decide whether to show the login
+screen.
 
-### Log in — `POST /login`
+**User directory** — `GET /api/users?sessionId=` returns everyone as
+`UserDto`s. No hashes or salts ever leave the service layer. The
+contacts screen and the group picker read from this.
 
-Body: `{"username","password"}`.
+## Password hashing
 
-On success you get `{"sessionId","user":{...}}` — the session token is
-a UUID, valid for **12 hours**, created through `sp_open_session`
-(procedure call #2). Wrong password or unknown user returns the same
-`401` either way, so you can't probe which usernames exist. Failed
-attempts log `LOGIN_FAILED`, successful ones log `LOGIN`.
-
-Every login also runs `sp_cleanup_expired_sessions` first, so dead
-sessions don't pile up (procedure #3).
-
-### The throttle
-
-`LoginThrottle` counts failures per username: **5 failures inside 60
-seconds locks the account for 30 seconds**. While locked, even the
-correct password is rejected — that's the point. Keys are
-case-insensitive (`Alice` and `alice` share a counter), a successful
-login resets the count, and failures older than the window don't count.
-Locked logins log `LOGIN_LOCKED`.
-
-### Log out — `POST /logout`
-
-Body: `{"sessionId"}`. Flips `is_valid` to 0. The token is dead
-immediately — same request with it afterwards gets a 401. Logs `LOGOUT`.
-
-### Change password — `POST /change-password`
-
-Body: `{"sessionId","currentPassword","newPassword"}`.
-
-Needs the session (aspect) and the correct current password. The new
-hash is stored with BCrypt and the change is audited
-(`PASSWORD_CHANGED`). Your existing session survives — you're not
-kicked out.
-
-### Check a token — `GET /session/{token}`
-
-Returns the user id if the token is valid, 401 otherwise. Public,
-because it's how a client figures out whether to show the login screen.
-
-### User directory — `GET /api/users?sessionId=`
-
-Everyone registered, as `UserDto`s (no hashes, no salts — entities
-never leave the service layer). Session-gated. This is what the
-contacts UI and the group-creation picker would read from.
-
-## Password hashing, and the legacy mess
-
-The seed data was written before BCrypt landed, so the database still
-carries old `SHA-256(salt:password)` rows. `PasswordHasher` handles
-both formats and — the nice part — **upgrades transparently**: when
-someone with a legacy hash logs in successfully, or changes their
-password, the row is rewritten as BCrypt. Nobody had to migrate the
-seed data by hand.
-
-New passwords are always BCrypt.
-
-## Design notes
-
-The "same 401 for unknown user vs wrong password" thing is deliberate.
-So is auditing failed logins — if someone hammers the login endpoint,
-`LOGIN_FAILED` rows are the evidence (and the activity-log section
-exposes them).
-
-Sessions are validated in one place (`AuthService.validateSession`),
-and since the aspect landed, controllers don't even call that directly
-anymore.
-
-## Errors you'll see
-
-401 for a bad session, bad credentials, or a locked account. 400 for
-blank usernames, short passwords, wrong current password, duplicate
-username. Always `{"error":"…"}`.
+The seed data predates BCrypt, so the database still has old
+`SHA-256(salt:password)` rows in it. `PasswordHasher` verifies both
+formats and upgrades transparently: when someone with a legacy hash
+logs in or changes their password, the row gets rewritten as BCrypt.
+We never had to migrate the seed data by hand. New passwords are always
+BCrypt.
 
 ## Tests
 
-`AuthServiceTest` — 10 tests: register validation (blank/short/taken),
-register goes through the procedure and audits, wrong-password login
-returns empty and audits, successful login creates the session via the
-procedure, change-password needs a valid session, rejects the wrong
-current password, stores BCrypt, and locks after five failures.
+- `AuthServiceTest` — 10 tests: registration validation, the procedure
+  gets called, wrong-password login returns empty and audits, login
+  creates the session, change-password rejects the wrong current
+  password, locks after five failures.
+- `LoginThrottleTest` — 7 tests: locks at the max, four failures don't
+  lock, success clears the count, the lock expires, case-insensitivity,
+  old failures don't count.
+- `PasswordHasherTest` — 15 tests for both formats and the upgrade path.
+- `AuditLoggerTest` — 2 tests, shared with section 5: the procedure is
+  called correctly, and a database failure never propagates.
 
-`LoginThrottleTest` — 7 tests: not locked initially, locks at the max,
-four failures don't lock, success clears the count, the lock expires,
-case-insensitive keys, old failures outside the window don't count.
+All Mockito, no database needed. `mvn test` runs everything.
 
-`PasswordHasherTest` — 15 tests covering both hash formats, the legacy
-verification path, and the upgrade logic.
-
-`AuditLoggerTest` — 2 tests, technically shared with section 5: the
-procedure is called with the right parameters, and a database failure
-never propagates — logging must not take the app down.
-
-All Mockito unit tests, no database needed. `mvn test` runs everything.
-
-## How to try it
+## Trying it by hand
 
 1. Register `{"username":"demo","password":"password123","displayName":"Demo User"}` → 201.
-2. Log in with the wrong password 5 times fast, then try the right one —
-   you should get locked out (`LOGIN_LOCKED` in `ptetext_system.activity_log`).
-3. Wait 30 seconds, log in properly, keep the `sessionId`.
-4. `GET /api/auth/session/{that token}` → your user id.
-5. Change password, log in with the new one. In phpMyAdmin the hash
-   starts with `$2a$` — BCrypt.
-6. Log out, then reuse the token → 401.
+2. Log in with the wrong password 5 times fast, then try the right one.
+   You should get locked out (`LOGIN_LOCKED` in `ptetext_system.activity_log`).
+3. Wait 30 seconds, log in, keep the `sessionId`.
+4. `GET /api/auth/session/{token}` → your user id.
+5. Change the password and log in with the new one. In phpMyAdmin the
+   hash starts with `$2a$`.
+6. Log out, reuse the token → 401.
