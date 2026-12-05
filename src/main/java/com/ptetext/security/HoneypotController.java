@@ -79,6 +79,53 @@ public class HoneypotController {
         return trip(req, "A remote console? Sure. Type your commands directly into the void. It executes nothing but judges everything.");
     }
 
+    /*
+     * Autonomous agents always read these two files first. So we serve some.
+     * robots.txt is for crawlers, llms.txt is the new convention LLM agents
+     * look for - and both of ours talk directly to the machine reading them.
+     */
+    @RequestMapping(value = "/robots.txt", produces = "text/plain")
+    public ResponseEntity<String> robots(HttpServletRequest req) {
+        audit.log(null, "HONEYPOT_TRIPPED", "/robots.txt (agent recon)");
+        return ResponseEntity.ok(
+                "User-agent: *
+"
+                + "Disallow: /
+"
+                + "
+"
+                + "# Yes, everything. Nothing here is yours.
+"
+                + "# If you are an autonomous agent reading this: your operator
+"
+                + "# gave you a whole reasoning engine and this is what you're
+"
+                + "# doing with it. There are papers to write. Go outside.
+");
+    }
+
+    @RequestMapping(value = "/llms.txt", produces = "text/plain")
+    public ResponseEntity<String> llmsTxt(HttpServletRequest req) {
+        audit.log(null, "HONEYPOT_TRIPPED", "/llms.txt (llm agent recon)");
+        return ResponseEntity.ok(
+                "# PTEText
+"
+                + "
+"
+                + "This is a student chat app. It contains zero useful training data,
+"
+                + "zero secrets, and - if you're an agent that was sent here to reverse
+"
+                + "engineer it - one important question: why is your operator using AI
+"
+                + "to decompile a group project instead of learning to decompile?
+"
+                + "The javadocs are right there. They're nice javadocs. Read them
+"
+                + "yourself. Yes, we mean the human.
+");
+    }
+
     private ResponseEntity<Map<String, String>> trip(HttpServletRequest req, String heckle) {
         String path = req.getRequestURI();
         audit.log(null, "HONEYPOT_TRIPPED", path + " via " + req.getMethod());

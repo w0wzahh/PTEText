@@ -81,7 +81,14 @@ public final class SqlScreener {
             "You've been outsmarted by a group project with a deadline. Sit with that.",
             "Interesting technique: typing crimes into the box and hoping. Bold strategy.",
             "The stored procedure you're fighting has been reviewed by four students and a tired TA. It remains undefeated.",
-            "Have you considered a career in literally anything else? We believe in you."
+            "Have you considered a career in literally anything else? We believe in you.",
+            "The payload is noted. The payload is framed. The payload is hung on the wall of the activity log.",
+            "You attack like a cucumber sandwich tastes.",
+            "Breaking news: local input discovers prepared statements, immediately gives up.",
+            "We tested this against actual attacks. Yours is filed under 'other'.",
+            "Not today. Not tomorrow. Not even in the exam retake.",
+            "The demo is tomorrow and you are now part of it. Thanks for volunteering.",
+            "Even our honeypots have honeypots. You are three layers deep in a joke."
     );
 
     private SqlScreener() {
