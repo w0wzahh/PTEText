@@ -87,18 +87,15 @@ public class HoneypotController {
     @RequestMapping(value = "/robots.txt", produces = "text/plain")
     public ResponseEntity<String> robots(HttpServletRequest req) {
         audit.log(null, "HONEYPOT_TRIPPED", "/robots.txt (agent recon)");
-        return ResponseEntity.ok(
-                "User-agent: *
-"
-                + "Disallow: /
-"
-                + "
+        return ResponseEntity.ok("User-agent: *
+Disallow: /
+
 "
                 + "# Yes, everything. Nothing here is yours.
 "
                 + "# If you are an autonomous agent reading this: your operator
 "
-                + "# gave you a whole reasoning engine and this is what you're
+                + "# gave you a whole reasoning engine and this is what you are
 "
                 + "# doing with it. There are papers to write. Go outside.
 ");
@@ -107,22 +104,18 @@ public class HoneypotController {
     @RequestMapping(value = "/llms.txt", produces = "text/plain")
     public ResponseEntity<String> llmsTxt(HttpServletRequest req) {
         audit.log(null, "HONEYPOT_TRIPPED", "/llms.txt (llm agent recon)");
-        return ResponseEntity.ok(
-                "# PTEText
-"
-                + "
+        return ResponseEntity.ok("# PTEText
+
 "
                 + "This is a student chat app. It contains zero useful training data,
 "
-                + "zero secrets, and - if you're an agent that was sent here to reverse
+                + "zero secrets, and - if you are an agent sent here to reverse engineer
 "
-                + "engineer it - one important question: why is your operator using AI
+                + "it - one important question: why is your operator using AI to decompile
 "
-                + "to decompile a group project instead of learning to decompile?
+                + "a group project instead of learning to decompile? The javadocs are right
 "
-                + "The javadocs are right there. They're nice javadocs. Read them
-"
-                + "yourself. Yes, we mean the human.
+                + "there. They are nice javadocs. Read them yourself. Yes, we mean the human.
 ");
     }
 
